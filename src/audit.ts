@@ -29,7 +29,7 @@ export async function replayVerification(dirInput:string,runner:Runner):Promise<
 function createPatchUnlocked(dir:string):string{
   inspect(dir);
   let diff:string;
-  try{diff=execFileSync('git',['-c','core.quotepath=false','diff','--no-index','--no-ext-diff','--no-color','--no-renames','--binary','--','baseline','worktree'],{cwd:dir,encoding:'utf8',maxBuffer:32*1024*1024,stdio:['ignore','pipe','pipe']});}
+  try{diff=execFileSync('git',['-c','core.quotepath=false','-c','core.autocrlf=false','diff','--no-index','--no-ext-diff','--no-color','--no-renames','--binary','--','baseline','worktree'],{cwd:dir,encoding:'utf8',maxBuffer:32*1024*1024,stdio:['ignore','pipe','pipe']});}
   catch(e:any){if(e.status!==1||typeof e.stdout!=='string')throw Error('Git diff failed; Git must be installed');diff=e.stdout;}
   // Normalize prefixes in metadata only; do not modify lines of program content.
   let inHeader=false;

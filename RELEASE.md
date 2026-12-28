@@ -14,12 +14,12 @@ This is a **release candidate**, not an already-deployed SaaS or a completed liv
 
 1. `npm install --ignore-scripts`, `npm run typecheck`, `npm test` and `npm run build` green in the repository. Review source, test threat model, license and intentional limitations.
 2. `docker pull node:24-alpine`; `npm run test:docker`; `npm run demo`; `npm run validate:fixtures`. Check actual mount isolation, non-root UID, timeout cleanup and Docker repair/replay.
-3. Create a private GitHub repository called `proofrun` (or explicitly choose visibility). Import source and commit; do not commit `.env`, keys, live source snapshots or personal run logs. Use the CI checks on push and PR.
-4. Repo Settings → Secrets and variables → Actions: set repository secret `PROOFRUN_API_KEY` and repository variable `PROOFRUN_BASE_URL` to the trusted OpenAI-compatible endpoint. Chosen model ID is a manual workflow input. Do not send keys in chat. Configure GitHub Actions access and quota. For local use, set the same environment vars instead.
+3. Public GitHub repository: https://github.com/DevPS326/proofrun (owner-approved visibility). Source imported; do not commit `.env`, keys, live source snapshots or personal run logs. Use the CI checks on push and PR.
+4. Repo Settings → Secrets and variables → Actions: set repository secret `PROOFRUN_API_KEY` to a free-tier Gemini key. The default endpoint is Google’s OpenAI-compatible Gemini endpoint; set repository variable `PROOFRUN_BASE_URL` only for a different trusted provider and matching key. Chosen model ID is a manual workflow input (default `gemini-3.5-flash-lite`). Do not send keys in chat. Configure GitHub Actions access and quota. For local use, set the same environment vars instead.
 5. Run manual `Live paired benchmark` with `limit=5`, `steps=15`, `max_requests=150` **only after confirming API quota and costs**. Review `report.json` and `trials.csv`; resolve adapter and tool errors; do not repeatedly tune to hidden examples.
 6. Once pilot works, freeze implementation and model/settings, run full 50 pairs (100 trials) and verify all expected pairs in reporting. A full run could require up to 2,000 API requests; actual number is capped by `max_requests`. Local execution supports resume; CI uploads reports on completion/failure. For a long interrupted CI run, use a persistent local output directory rather than assuming a fresh hosted runner can resume it.
 7. Report null cost if provider usage/pricing missing. Record results even if gate is worse or refuses too often. Consider independently authored private holdout before any broad claims.
-8. Audit repository for secrets and license, tag a release, and make public only after owner approval. Record exact commit, model ID and image ID alongside report.
+8. Audit repository for secrets and license, tag a release, and publish reviewed benchmark reports. Record exact commit, model ID and image ID alongside report.
 
 ## CV truthfulness
 

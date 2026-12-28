@@ -4,7 +4,7 @@ Release candidate v0.2.0 | TypeScript | Node 24 | Docker | zero runtime dependen
 
 Coding agents can report a successful repair without having fixed the bug. ProofRun runs a bounded repair loop and requires a reproducible test-based evidence chain before accepting `finish`. It leaves the original repository untouched and produces a reviewable patch and replayable record.
 
-**Status:** functional release candidate, locally tested. See [VALIDATION.md](VALIDATION.md) for the exact tests run and the remaining release gates. Docker runtime and live model comparisons must be executed before declaring production validation or numerical model performance.
+**Status:** functional release candidate, with actual Docker validation passing in hosted GitHub Actions. See [VALIDATION.md](VALIDATION.md) for the exact checks and remaining release gates. Live model comparisons are not yet complete.
 
 ## Start in five minutes
 
@@ -54,7 +54,7 @@ proofrun export RUN_DIR --out NEW_DIRECTORY
 proofrun doctor [--config PATH]
 ```
 
-Run via `node dist/cli.mjs` after `npm run build`, or `npm link` then `proofrun`. The CLI outputs the run directory (`~/.proofrun/runs/...` by default); use it for status, diff, verify or export. `verify` independently re-runs the gate using the saved baseline and candidate, without any model API calls. `export` writes a Git-compatible `candidate.patch`, `changes.json`, and `evidence.json`; review the patch, then run `git apply --check /path/to/candidate.patch` against the original source before applying. ProofRun never applies it automatically.
+Run via `node dist/cli.mjs` after `npm run build`, or `npm link` then `proofrun`. The CLI outputs the run directory (`~/.proofrun/runs/...` by default); use it for status, diff, verify or export. `verify` independently re-runs the gate using the saved baseline and candidate, without any model API calls. `export` writes a Git-compatible `candidate.patch`, `changes.json`, and `evidence.json`; review the patch, then run `git -c core.autocrlf=false apply --check /path/to/candidate.patch` against the original source before applying. ProofRun never applies it automatically.
 
 ## Architecture
 
@@ -117,4 +117,4 @@ Exit codes: 0 = verified or ungated claimed; 2 = failed/inconclusive; 1 = setup,
 
 ## Publication / CI
 
-GitHub-ready source includes push/PR validation and a Docker integration job. A separate manual `Live paired benchmark` workflow runs only via workflow dispatch; it checks the configured repository secret and trusted endpoint variable, applies request limits, and uploads report artifacts. See [RELEASE.md](RELEASE.md). No cloud workflow or real model results are claimed until actually run.
+GitHub-ready source includes push/PR validation and a Docker integration job. A separate manual `Live paired benchmark` workflow runs only via workflow dispatch; it checks the configured repository secret and optional trusted endpoint variable (defaults to Gemini), applies request limits, and uploads report artifacts. See [RELEASE.md](RELEASE.md). Hosted CI evidence is linked in [VALIDATION.md](VALIDATION.md); numerical model results will be published only after actual live runs.

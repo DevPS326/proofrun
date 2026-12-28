@@ -18,9 +18,11 @@ Executed locally in build workspace with Node.js 24.24.0 and Git 2.56.1. This is
 | Overfit counterexample | Gate passes weak reproduction; independent hidden checks fail — intentionally demonstrated |
 | Compiled JS build and CLI help | Passed |
 | npm pack + offline local install + installed CLI help | Passed |
-| Real Docker integration | Blocked — Docker executable absent (`spawn docker ENOENT`) |
-| TypeScript static typecheck | Not executed — TypeScript compiler and dev types unavailable locally; included config + CI command |
-| Live API benchmark | Not executed — no Docker and no configured model API credentials |
-| GitHub CI / remote repository | Workflow definitions included, not executed or published |
+| Real Docker integration | Passed on GitHub Actions Ubuntu runner (Docker integration, scripted demo and 50/50 fixtures) |
+| TypeScript static typecheck | Passed on GitHub Actions Ubuntu and Windows runners |
+| Live API benchmark | Pending compatible model credentials |
+| GitHub CI / remote repository | Run 52379464959: Ubuntu and Docker passed; Windows exact-byte patch test exposed Git automatic CRLF conversion, corrected in follow-up |
 
-Local tests deliberately use a host subprocess adapter restricted to self-authored fixtures. It is not exposed as an unsafe CLI execution mode. Real Docker integration is included separately in `test/docker.integration.ts` and must pass before production-readiness claims. No model calls were billed and no real-model accuracy, false-done reduction, throughput or cost-per-solved-task numbers are claimed.
+Local tests deliberately use a host subprocess adapter restricted to self-authored fixtures. It is not exposed as an unsafe CLI execution mode. Real Docker integration is included separately in `test/docker.integration.ts` and passed in hosted CI. No model calls were billed and no real-model accuracy, false-done reduction, throughput or cost-per-solved-task numbers are claimed.
+
+Hosted CI evidence: https://github.com/DevPS326/proofrun/actions/runs/52379464959

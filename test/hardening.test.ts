@@ -77,5 +77,5 @@ test('passing gate is not equivalent to independent correctness: an overfit repa
 test('patch normalization preserves changed program text resembling a patch header',async t=>{
   const {repo,run}=setup(t,{},'ungated');const content='export const solve = (a)=>a;\n/*\n++ a/worktree/src/unchanged-text\n*/\n';
   await runAgent(run,scripted([{type:'write',path:'src/solution.mjs',content},{type:'write',path:'src/new file.mjs',content:'export const x=1;\n'},{type:'finish',summary:'test'}]),runner,approve);
-  const patch=createPatch(run);const tmp=path.join(path.dirname(repo),'patch.diff');fs.writeFileSync(tmp,patch);execFileSync('git',['apply','--check',tmp],{cwd:repo});execFileSync('git',['apply',tmp],{cwd:repo});assert.equal(fs.readFileSync(path.join(repo,'src/solution.mjs'),'utf8'),content);assert.equal(fs.readFileSync(path.join(repo,'src/new file.mjs'),'utf8'),'export const x=1;\n');
+  const patch=createPatch(run);const tmp=path.join(path.dirname(repo),'patch.diff');fs.writeFileSync(tmp,patch);execFileSync('git',['-c','core.autocrlf=false','apply','--check',tmp],{cwd:repo});execFileSync('git',['-c','core.autocrlf=false','apply',tmp],{cwd:repo});assert.equal(fs.readFileSync(path.join(repo,'src/solution.mjs'),'utf8'),content);assert.equal(fs.readFileSync(path.join(repo,'src/new file.mjs'),'utf8'),'export const x=1;\n');
 });
