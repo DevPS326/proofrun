@@ -1,0 +1,44 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> proofrun-cli@0.2.0 test
+> node --test test/proofrun.test.ts test/hardening.test.ts
+
+✔ declarative reproduction requires structured data and cannot inject arbitrary script (1040.704998ms)
+✔ targeted edits fail if old text is absent or ambiguous (6.47347ms)
+✔ recovery accepts exactly preauthorized mutation, not unrelated pending action tampering (7.787441ms)
+✔ gate catches changed public test inventory even if test file unchanged (817.873392ms)
+✔ audit exports a valid apply-able patch and independently replays the gate (1319.548497ms)
+✔ token and request budgets pause without silently claiming completion (3.166923ms)
+✔ model adapter sends auth and bounded output, parses usage, handles HTTP errors (37.013217ms)
+✔ stratified pilot includes workflow and four micro categories; report distinguishes incomplete experiment (2.263696ms)
+✔ path policy rejects Windows devices, streams and traversal (0.461338ms)
+✔ passing gate is not equivalent to independent correctness: an overfit repair fails hidden evaluation (1086.642246ms)
+✔ patch normalization preserves changed program text resembling a patch header (34.582846ms)
+✔ config rejects unsafe paths, unknown options and missing reproduction placeholder (1.934862ms)
+✔ workspace rejects traversal, absolute paths, config and tests even inside editable source (4.84584ms)
+✔ workspace rejects symlinks (including dangling links) (2.044073ms)
+✔ snapshot excludes git and obvious secret files; literal search returns line numbers (14.564267ms)
+✔ protected manifests catch addition, deletion and modification (4.940989ms)
+✔ Docker flags enforce read-only source, no networking, no privilege, finite resource limits (0.304898ms)
+✔ timeout is unknown, not a passing or failing reproduction (60.915663ms)
+✔ gate verifies a frozen pre-fix assertion failure and post-fix public tests (984.707782ms)
+✔ gate rejects vacuous or syntax-broken reproductions and unfixed candidate (295.637281ms)
+✔ gate detects frozen reproduction tampering and protected public test tampering (3.64157ms)
+✔ gate distinguishes public regression after a passing reproduction (626.092942ms)
+✔ agent executes repair, persists logs, leaves original unchanged (882.195163ms)
+✔ gate blocks pre-reproduction edit and premature finish; control accepts unsupported claim (47.512161ms)
+✔ permission refusal prevents mutating edit (4.978274ms)
+✔ resume after model failure keeps step budget and frozen evidence (652.814023ms)
+✔ resume rejects changed model, baseline and externally changed worktree (3.652816ms)
+✔ action parser refuses unknown actions and invalid contents (0.371406ms)
+✔ hidden scorer independent of accepted claim; cost denominator and no-claim edge cases (3.058003ms)
+✔ all synthetic fixtures have public-pass and hidden distinction between buggy/reference (5305.936706ms)
+ℹ tests 30
+ℹ suites 0
+ℹ pass 30
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9172.612845
+

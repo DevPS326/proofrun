@@ -1,0 +1,81 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import http from 'node:http';
+import {execFileSync} from 'node:child_process';
+import {createRun,runAgent,loadState,atomic} from '../src/agent.ts';
+import {DEFAULT_CONFIG} from '../src/config.ts';
+import {createFixture,scoreHidden} from '../benchmark/fixture.ts';
+import {CASES} from '../benchmark/cases.ts';
+import {generateReproduction} from '../src/reproduction.ts';
+import {expectedWriteHash,manifestHash,writeFile,relative} from '../src/workspace.ts';
+import {VerificationGate} from '../src/gate.ts';
+import {createPatch,exportEvidence,replayVerification} from '../src/audit.ts';
+import {OpenAICompatibleModel} from '../src/model.ts';
+import {localFixtureRunner as runner} from './local-runner.ts';
+import {selectCases,saveReport} from '../benchmark/report.ts';
+import type {Action,Model} from '../src/types.ts';
+const config={...DEFAULT_CONFIG,reproductionMode:'declarative' as const};
+const REPRO={type:'reproduce_cases',module:'src/solution.mjs',export:'solve',cases:[{args:[[4,9]],expected:13}]} as const;
+const R={...REPRO,cases:[...REPRO.cases]} as unknown as Action;
+const FIX='export const solve = (a)=>a.reduce((s,x)=>s+x,0);\n';
+const approve=async()=>true;
+function scripted(actions:Action[],id='test-model'):Model{let cursor=0;return{id,async complete(){if(!actions[cursor])throw Error('Script exhausted');return{text:JSON.stringify(actions[cursor++]),inputTokens:15,outputTokens:5};}};}
+function setup(t:any,overrides:Partial<typeof config>={},mode:'gate'|'ungated'='gate'){
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'proofrun-hardening-')),repo=path.join(root,'input');t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  createFixture(repo,CASES[0]);const run=createRun({repo,task:CASES[0].task,config:{...config,...overrides},mode,modelId:'test-model'},path.join(root,'runs'));return{root,repo,run,work:path.join(run,'worktree'),base:path.join(run,'baseline')};
+}
+
+test('declarative reproduction requires structured data and cannot inject arbitrary script',async t=>{
+  const {run,base}=setup(t);const malicious={type:'reproduce',content:"process.exit(0)"} as Action;
+  const content=generateReproduction(R as any,base);assert.match(content,/proofrun assertion/);assert.throws(()=>generateReproduction({...R,module:'../outside.mjs'} as any,base));
+  const result=await runAgent(run,scripted([malicious,R,{type:'edit',path:'src/solution.mjs',old:'a.slice(0,-1)',replacement:'a'},{type:'finish',summary:'fixed'}]),runner,approve);
+  assert.equal(result.verdict,'verified');const events=fs.readFileSync(path.join(run,'events.jsonl'),'utf8');assert.match(events,/Executable reproduction disabled/);assert.equal((await scoreHidden(result.worktree,CASES[0].hidden,runner)).passed,true);
+});
+test('targeted edits fail if old text is absent or ambiguous',async t=>{const {run,work}=setup(t,{},'ungated');const before=manifestHash(work);const result=await runAgent(run,scripted([{type:'edit',path:'src/solution.mjs',old:'NOT PRESENT',replacement:'x'},{type:'edit',path:'src/solution.mjs',old:'a',replacement:'z'},{type:'give_up',reason:'test'}]),runner,approve);assert.equal(result.verdict,'failed');assert.equal(manifestHash(work),before);});
+test('recovery accepts exactly preauthorized mutation, not unrelated pending action tampering',async t=>{
+  const a=setup(t,{},'ungated'), state=loadState(a.run);state.pending=JSON.stringify({type:'write',path:'src/solution.mjs',content:FIX});state.pendingTargetHash=expectedWriteHash(a.work,'src/solution.mjs',FIX,config.editable);state.steps=1;state.usage.requests=1;atomic(path.join(a.run,'state.json'),state);writeFile(a.work,'src/solution.mjs',FIX,config.editable);
+  const result=await runAgent(a.run,scripted([{type:'finish',summary:'done'}]),runner,approve);assert.equal(result.verdict,'claimed');assert.match(fs.readFileSync(path.join(a.run,'events.jsonl'),'utf8'),/Recovered already-committed/);
+  const b=setup(t,{},'ungated'), s=loadState(b.run);s.pending=JSON.stringify({type:'list'});atomic(path.join(b.run,'state.json'),s);fs.writeFileSync(path.join(b.work,'src/solution.mjs'),'external change');await assert.rejects(runAgent(b.run,scripted([]),runner,approve),/outside the agent/);
+});
+test('gate catches changed public test inventory even if test file unchanged',async t=>{
+  const {root}=setup(t);const base=path.join(root,'count-base'),work=path.join(root,'count-work');fs.mkdirSync(path.join(base,'src'),{recursive:true});fs.mkdirSync(path.join(base,'test'));
+  fs.writeFileSync(path.join(base,'src/solution.mjs'),`export const solve=x=>x;export const second=true;`);
+  fs.writeFileSync(path.join(base,'test/public.test.mjs'),`import {test} from 'node:test';import {second} from '../src/solution.mjs';test('first',()=>{});if(second)test('second',()=>{});`);fs.cpSync(base,work,{recursive:true});
+  const repro=generateReproduction({type:'reproduce_cases',module:'src/solution.mjs',export:'solve',cases:[{args:[2],expected:4}]},base);const gate=new VerificationGate(base,work,config,runner);assert.equal((await gate.baselineRepro(repro)).outcome,'fail');
+  writeFile(work,'src/solution.mjs',`export const solve=x=>x*2;export const second=false;`,config.editable);const result=await gate.verify(repro,(await import('../src/workspace.ts')).hash(repro));assert.equal(result.verdict,'failed');assert.match(result.reason,/test count changed/);
+});
+test('audit exports a valid apply-able patch and independently replays the gate',async t=>{
+  const {root,repo,run}=setup(t);const result=await runAgent(run,scripted([R,{type:'write',path:'src/solution.mjs',content:FIX},{type:'finish',summary:'done'}]),runner,approve);assert.equal(result.verdict,'verified');
+  const replay=await replayVerification(run,runner);assert.equal(replay.verdict,'verified');const out=path.join(root,'export');const bundle=exportEvidence(run,out);assert.equal(bundle.files.length,3);assert.match(createPatch(run),/diff --git a\/src\/solution.mjs b\/src\/solution.mjs/);
+  execFileSync('git',['apply','--check',path.join(out,'candidate.patch')],{cwd:repo});assert.equal(JSON.parse(fs.readFileSync(path.join(out,'evidence.json'),'utf8')).summary.verdict,'verified');
+  fs.writeFileSync(path.join(run,'worktree/src/solution.mjs'),'tampered');await assert.rejects(replayVerification(run,runner),/Snapshot hashes/);
+});
+test('token and request budgets pause without silently claiming completion',async t=>{
+  const {run}=setup(t,{maxTokens:15});const result=await runAgent(run,scripted([{type:'list'}]),runner,approve);assert.equal(result.verdict,'inconclusive');assert.equal(result.usage.requests,1);
+});
+test('model adapter sends auth and bounded output, parses usage, handles HTTP errors',async t=>{
+  const server=http.createServer((req,res)=>{let body='';req.on('data',c=>body+=c.toString());req.on('end',()=>{const parsed=JSON.parse(body);assert.equal(req.url,'/v1/chat/completions');assert.equal(req.headers.authorization,'Bearer test-secret');assert.equal(parsed.max_tokens,256);if(parsed.model==='fail'){res.writeHead(429);res.end('no quota');return;}res.setHeader('Content-Type','application/json');res.end(JSON.stringify({choices:[{message:{content:'{"type":"list"}'}}],usage:{prompt_tokens:7,completion_tokens:3}}));});});
+  await new Promise<void>((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});t.after(()=>new Promise<void>(resolve=>server.close(()=>resolve())));
+  const address=server.address() as {port:number};const baseUrl=`http://127.0.0.1:${address.port}/v1`;
+  const m=new OpenAICompatibleModel({baseUrl,apiKey:'test-secret',model:'fixture',maxOutputTokens:256});assert(!m.id.includes('test-secret'));const result=await m.complete([{role:'user',content:'list'}]);assert.equal(result.inputTokens,7);assert.equal(result.outputTokens,3);
+  await assert.rejects(new OpenAICompatibleModel({baseUrl,apiKey:'test-secret',model:'fail',maxOutputTokens:256}).complete([{role:'user',content:'list'}]),/429/);
+});
+test('stratified pilot includes workflow and four micro categories; report distinguishes incomplete experiment',t=>{
+  const p=selectCases(CASES,5);assert.equal(new Set(p.map(c=>c.category)).size,5);assert.equal(selectCases(CASES,10,'workflow').length,10);
+  const {root}=setup(t);const result=saveReport(root,{modelId:'test'},[],p);assert.equal(result.complete,false);assert.equal(result.pairedCases,0);assert.match(fs.readFileSync(path.join(root,'report.md'),'utf8'),/PARTIAL/);
+});
+test('path policy rejects Windows devices, streams and traversal',()=>{for(const p of ['src/foo:stream','src/NUL','src/con.js','src/test.','src/foo ','src/../x'])assert.throws(()=>relative(p));});
+test('passing gate is not equivalent to independent correctness: an overfit repair fails hidden evaluation',async t=>{
+  const {run}=setup(t);
+  const overfit=`export const solve=a=>a.length===2&&a[0]===4&&a[1]===9?13:a.slice(0,-1).reduce((s,x)=>s+x,0);`;
+  const result=await runAgent(run,scripted([R,{type:'write',path:'src/solution.mjs',content:overfit},{type:'finish',summary:'claimed fix'}]),runner,approve);
+  assert.equal(result.verdict,'verified');const hidden=await scoreHidden(result.worktree,CASES[0].hidden,runner);assert.equal(hidden.passed,false);assert(hidden.passedChecks<hidden.totalChecks);
+});
+test('patch normalization preserves changed program text resembling a patch header',async t=>{
+  const {repo,run}=setup(t,{},'ungated');const content='export const solve = (a)=>a;\n/*\n++ a/worktree/src/unchanged-text\n*/\n';
+  await runAgent(run,scripted([{type:'write',path:'src/solution.mjs',content},{type:'write',path:'src/new file.mjs',content:'export const x=1;\n'},{type:'finish',summary:'test'}]),runner,approve);
+  const patch=createPatch(run);const tmp=path.join(path.dirname(repo),'patch.diff');fs.writeFileSync(tmp,patch);execFileSync('git',['apply','--check',tmp],{cwd:repo});execFileSync('git',['apply',tmp],{cwd:repo});assert.equal(fs.readFileSync(path.join(repo,'src/solution.mjs'),'utf8'),content);assert.equal(fs.readFileSync(path.join(repo,'src/new file.mjs'),'utf8'),'export const x=1;\n');
+});

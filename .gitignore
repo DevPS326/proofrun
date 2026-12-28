@@ -1,0 +1,7 @@
+.proofrun/
+benchmark-results/
+node_modules/
+.env
+*.log
+
+dist/

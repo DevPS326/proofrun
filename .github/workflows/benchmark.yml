@@ -1,0 +1,63 @@
+# Manual dispatch only; the API is never called from a PR or push workflow.
+name: Live paired benchmark
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Exact compatible model ID
+        required: true
+        type: string
+      limit:
+        description: Number of bug pairs (pilot 5, full 50)
+        required: true
+        default: '5'
+        type: string
+      steps:
+        description: Maximum requests per trial
+        required: true
+        default: '15'
+        type: string
+      max_requests:
+        description: Global API request ceiling
+        required: true
+        default: '150'
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: proofrun-live-benchmark
+  cancel-in-progress: false
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      PROOFRUN_MODEL: ${{ inputs.model }}
+      PROOFRUN_BASE_URL: ${{ vars.PROOFRUN_BASE_URL }}
+      PROOFRUN_API_KEY: ${{ secrets.PROOFRUN_API_KEY }}
+      BENCH_LIMIT: ${{ inputs.limit }}
+      BENCH_STEPS: ${{ inputs.steps }}
+      BENCH_MAX_REQUESTS: ${{ inputs.max_requests }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check benchmark configuration
+        run: test -n "$PROOFRUN_API_KEY" && test -n "$PROOFRUN_BASE_URL"
+      - run: npm test
+      - run: docker pull node:24-alpine
+      - run: npm run test:docker
+      - run: npm run bench -- --out "$RUNNER_TEMP/proofrun-results" --limit "$BENCH_LIMIT" --steps "$BENCH_STEPS" --max-requests "$BENCH_MAX_REQUESTS" --yes
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: proofrun-results-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/proofrun-results/report.json
+            ${{ runner.temp }}/proofrun-results/report.md
+            ${{ runner.temp }}/proofrun-results/trials.csv
+            ${{ runner.temp }}/proofrun-results/ledger.json
+            ${{ runner.temp }}/proofrun-results/runs/**/summary.json
+          if-no-files-found: warn
+          retention-days: 30

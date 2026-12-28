@@ -1,0 +1,29 @@
+{
+  "name": "proofrun-cli",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "bin": {
+    "proofrun": "./dist/cli.mjs"
+  },
+  "scripts": {
+    "start": "node src/cli.ts",
+    "test": "node --test test/proofrun.test.ts test/hardening.test.ts",
+    "bench": "node benchmark/run.ts",
+    "validate:fixtures": "node benchmark/validate.ts",
+    "build": "node scripts/build.mjs",
+    "prepack": "npm run build",
+    "demo": "node examples/demo.ts",
+    "test:docker": "node --test test/docker.integration.ts",
+    "audit:fixtures": "node scripts/audit-fixtures.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "@types/node": "24.0.0",
+    "typescript": "5.9.3"
+  }
+}

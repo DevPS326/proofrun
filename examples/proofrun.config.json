@@ -1,0 +1,23 @@
+{
+  "editable": [
+    "src/"
+  ],
+  "test": [
+    "node",
+    "--test",
+    "--test-reporter=tap",
+    "test/public.test.mjs"
+  ],
+  "repro": [
+    "node",
+    "--test",
+    "--test-reporter=tap",
+    "{repro}"
+  ],
+  "dockerImage": "node:24-alpine",
+  "timeoutMs": 15000,
+  "maxSteps": 20,
+  "maxOutputChars": 18000,
+  "reproductionMode": "declarative",
+  "maxTokens": 200000
+}
