@@ -1,6 +1,9 @@
-# No external inference credentials, no paid API. Manual only.
+# No external inference credentials, no paid API. Manual or explicit request-file push.
 name: Keyless local paired benchmark
 on:
+  push:
+    branches: [main]
+    paths: ['.github/keyless-benchmark-request.txt']
   workflow_dispatch:
     inputs:
       full_after_pilot:
@@ -77,7 +80,7 @@ jobs:
         run: docker rm -f proofrun-inference || true
   full:
     needs: pilot
-    if: inputs.full_after_pilot
+    if: github.event_name == 'push' || inputs.full_after_pilot
     runs-on: ubuntu-latest
     timeout-minutes: 330
     strategy:
