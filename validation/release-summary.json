@@ -17,6 +17,9 @@
   "docker_execution": "passed on GitHub Actions Ubuntu",
   "static_typecheck": "passed on GitHub Actions Ubuntu and Windows",
   "live_model_benchmark": "pending: API credentials",
-  "github_ci": "first run: Ubuntu and Docker passed; Windows CRLF fix retest pending",
-  "ci_run_id": 52379464959
+  "github_ci": "passed: Ubuntu, Windows and Docker",
+  "ci_run_id": 52380397401,
+  "validated_commit": "992d5f73aef48af0ea9eeb1e4b825ffaa0a07d2d",
+  "previous_ci_run_id": 52379464959,
+  "previous_ci_issue": "Windows CRLF exact-byte patch regression, fixed and revalidated"
 }

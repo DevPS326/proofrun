@@ -4,7 +4,7 @@ Release candidate v0.2.0 | TypeScript | Node 24 | Docker | zero runtime dependen
 
 Coding agents can report a successful repair without having fixed the bug. ProofRun runs a bounded repair loop and requires a reproducible test-based evidence chain before accepting `finish`. It leaves the original repository untouched and produces a reviewable patch and replayable record.
 
-**Status:** functional release candidate, with actual Docker validation passing in hosted GitHub Actions. See [VALIDATION.md](VALIDATION.md) for the exact checks and remaining release gates. Live model comparisons are not yet complete.
+**Status:** functional release candidate, with [passing hosted Linux, Windows and Docker validation](https://github.com/DevPS326/proofrun/actions/runs/52380397401). See [VALIDATION.md](VALIDATION.md) for the exact checks and remaining release gates. Live model comparisons are not yet complete.
 
 ## Start in five minutes
 

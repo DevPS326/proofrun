@@ -21,8 +21,10 @@ Executed locally in build workspace with Node.js 24.24.0 and Git 2.56.1. This is
 | Real Docker integration | Passed on GitHub Actions Ubuntu runner (Docker integration, scripted demo and 50/50 fixtures) |
 | TypeScript static typecheck | Passed on GitHub Actions Ubuntu and Windows runners |
 | Live API benchmark | Pending compatible model credentials |
-| GitHub CI / remote repository | Run 52379464959: Ubuntu and Docker passed; Windows exact-byte patch test exposed Git automatic CRLF conversion, corrected in follow-up |
+| GitHub CI (public repo) | All 3 jobs passed in run 52380397401: Ubuntu, Windows, Docker (including 50/50 fixture validation) |
 
 Local tests deliberately use a host subprocess adapter restricted to self-authored fixtures. It is not exposed as an unsafe CLI execution mode. Real Docker integration is included separately in `test/docker.integration.ts` and passed in hosted CI. No model calls were billed and no real-model accuracy, false-done reduction, throughput or cost-per-solved-task numbers are claimed.
 
-Hosted CI evidence: https://github.com/DevPS326/proofrun/actions/runs/52379464959
+Hosted CI evidence (fully green): https://github.com/DevPS326/proofrun/actions/runs/52380397401
+
+Validated source commit: `992d5f73aef48af0ea9eeb1e4b825ffaa0a07d2d`. Initial run 52379464959 had a Windows CRLF patch-test failure; the corrective commit explicitly disabled automatic LF conversion for exact-byte patch generation/application testing. The rerun passed all three jobs.
