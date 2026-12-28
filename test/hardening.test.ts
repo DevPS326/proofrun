@@ -13,7 +13,8 @@ import {generateReproduction} from '../src/reproduction.ts';
 import {expectedWriteHash,manifestHash,writeFile,relative} from '../src/workspace.ts';
 import {VerificationGate} from '../src/gate.ts';
 import {createPatch,exportEvidence,replayVerification} from '../src/audit.ts';
-import {OpenAICompatibleModel} from '../src/model.ts';
+import {OpenAICompatibleModel,ModelHttpError} from '../src/model.ts';
+import {retryProvider,requestPacer} from '../benchmark/retry.ts';
 import {localFixtureRunner as runner} from './local-runner.ts';
 import {selectCases,saveReport} from '../benchmark/report.ts';
 import type {Action,Model} from '../src/types.ts';
@@ -78,4 +79,13 @@ test('patch normalization preserves changed program text resembling a patch head
   const {repo,run}=setup(t,{},'ungated');const content='export const solve = (a)=>a;\n/*\n++ a/worktree/src/unchanged-text\n*/\n';
   await runAgent(run,scripted([{type:'write',path:'src/solution.mjs',content},{type:'write',path:'src/new file.mjs',content:'export const x=1;\n'},{type:'finish',summary:'test'}]),runner,approve);
   const patch=createPatch(run);const tmp=path.join(path.dirname(repo),'patch.diff');fs.writeFileSync(tmp,patch);execFileSync('git',['-c','core.autocrlf=false','apply','--check',tmp],{cwd:repo});execFileSync('git',['-c','core.autocrlf=false','apply',tmp],{cwd:repo});assert.equal(fs.readFileSync(path.join(repo,'src/solution.mjs'),'utf8'),content);assert.equal(fs.readFileSync(path.join(repo,'src/new file.mjs'),'utf8'),'export const x=1;\n');
+});
+
+test('provider retry backs off on transient errors, honors Retry-After and refuses long quota windows',async()=>{
+  let calls=0;const waits:number[]=[];const statuses:number[]=[];
+  const result=await retryProvider(async()=>{calls++;if(calls===1)throw new ModelHttpError(503,'2');if(calls===2)throw new ModelHttpError(429,'40');return 'ok';},e=>statuses.push(e.status),async ms=>{waits.push(ms);});
+  assert.equal(result,'ok');assert.deepEqual(statuses,[503,429]);assert.deepEqual(waits,[3000,40000]);
+  await assert.rejects(retryProvider(async()=>{throw new ModelHttpError(429,'900');},()=>assert.fail('long quota should not retry'),async()=>{}),/429/);
+  await assert.rejects(retryProvider(async()=>{throw new ModelHttpError(401);},()=>assert.fail('auth should not retry'),async()=>{}),/401/);
+  let now=0;const spacing:number[]=[];const pace=requestPacer(2500,()=>now,async ms=>{spacing.push(ms);now+=ms;});await pace();now+=1000;await pace();assert.deepEqual(spacing,[1500]);
 });

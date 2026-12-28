@@ -28,3 +28,7 @@ Local tests deliberately use a host subprocess adapter restricted to self-author
 Hosted CI evidence (fully green): https://github.com/DevPS326/proofrun/actions/runs/52380397401
 
 Validated source commit: `992d5f73aef48af0ea9eeb1e4b825ffaa0a07d2d`. Initial run 52379464959 had a Windows CRLF patch-test failure; the corrective commit explicitly disabled automatic LF conversion for exact-byte patch generation/application testing. The rerun passed all three jobs.
+
+## First live pilot attempt (infrastructure failure)
+
+Run https://github.com/DevPS326/proofrun/actions/runs/52381335687 authenticated to Gemini 3.5 Flash-Lite and completed A01 ungated (9 model requests; independent hidden checks passed). The first gated request received HTTP 503. The run stopped, uploaded a partial artifact, and did not produce a completed paired comparison. This is not a model-performance result. The next revision adds rate pacing, bounded transient retries and portable checkpoints, so the failed pilot is restarted rather than silently selecting a completed trial.

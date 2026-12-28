@@ -23,8 +23,37 @@ on:
         required: true
         default: '150'
         type: string
+      interval_ms:
+        description: Minimum milliseconds between requests
+        required: true
+        default: '2500'
+        type: string
+      input_price:
+        description: USD per million input tokens (0 only for free tier; blank unknown)
+        required: false
+        default: '0'
+        type: string
+      output_price:
+        description: USD per million output tokens (0 only for free tier; blank unknown)
+        required: false
+        default: '0'
+        type: string
+      full_after_pilot:
+        description: If a complete five-pair pilot succeeds, automatically run a fresh 50-pair comparison
+        required: true
+        default: false
+        type: boolean
+      resume_run_id:
+        description: Optional previous run ID to resume its synthetic checkpoint
+        required: false
+        type: string
+      source_commit:
+        description: Exact original source commit when resuming after a code change
+        required: false
+        type: string
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: proofrun-live-benchmark
   cancel-in-progress: false
@@ -38,10 +67,14 @@ jobs:
       BENCH_LIMIT: ${{ inputs.limit }}
       BENCH_STEPS: ${{ inputs.steps }}
       BENCH_MAX_REQUESTS: ${{ inputs.max_requests }}
+      BENCH_INTERVAL: ${{ inputs.interval_ms }}
+      BENCH_INPUT_PRICE: ${{ inputs.input_price }}
+      BENCH_OUTPUT_PRICE: ${{ inputs.output_price }}
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          ref: ${{ inputs.source_commit || github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -50,21 +83,63 @@ jobs:
           PROOFRUN_API_KEY: ${{ secrets.PROOFRUN_API_KEY }}
         run: test -n "$PROOFRUN_API_KEY" && test -n "$PROOFRUN_BASE_URL"
       - run: npm test
-      - run: docker pull node:24-alpine
+      - name: Pull pinned sandbox image
+        run: |
+          docker pull node@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f
+          docker tag node@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f node:24-alpine
       - run: npm run test:docker
+      - name: Restore previous synthetic benchmark checkpoint
+        if: inputs.resume_run_id != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.full_after_pilot && format('proofrun-pilot-{0}', inputs.resume_run_id) || format('proofrun-results-{0}', inputs.resume_run_id) }}
+          path: ${{ runner.temp }}/proofrun-results
+          run-id: ${{ inputs.resume_run_id }}
+          github-token: ${{ github.token }}
       - name: Run live benchmark
         env:
           PROOFRUN_API_KEY: ${{ secrets.PROOFRUN_API_KEY }}
-        run: npm run bench -- --out "$RUNNER_TEMP/proofrun-results" --limit "$BENCH_LIMIT" --steps "$BENCH_STEPS" --max-requests "$BENCH_MAX_REQUESTS" --yes
+        run: |
+          export PROOFRUN_SOURCE_COMMIT="$(git rev-parse HEAD)"
+          args=()
+          if [[ -n "$BENCH_INPUT_PRICE" || -n "$BENCH_OUTPUT_PRICE" ]]; then
+            args+=(--input-price "$BENCH_INPUT_PRICE" --output-price "$BENCH_OUTPUT_PRICE")
+          fi
+          npm run bench -- --out "$RUNNER_TEMP/proofrun-results" --limit "$BENCH_LIMIT" --steps "$BENCH_STEPS" --max-requests "$BENCH_MAX_REQUESTS" --min-request-interval-ms "$BENCH_INTERVAL" "${args[@]}" --yes
       - uses: actions/upload-artifact@v4
         if: always()
         with:
+          name: ${{ inputs.full_after_pilot && format('proofrun-pilot-{0}', github.run_id) || format('proofrun-results-{0}', github.run_id) }}
+          # Only bundled, synthetic fixtures are used by this workflow. No API key is stored in run state.
+          path: |
+            ${{ runner.temp }}/proofrun-results/
+            !${{ runner.temp }}/proofrun-results/**/run.lock
+            !${{ runner.temp }}/proofrun-results/benchmark.lock
+            !${{ runner.temp }}/proofrun-results/**/*.tmp
+          overwrite: true
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Full comparative benchmark after completed pilot
+        if: success() && inputs.full_after_pilot && inputs.limit == '5'
+        env:
+          PROOFRUN_API_KEY: ${{ secrets.PROOFRUN_API_KEY }}
+        run: |
+          node -e 'const r=require(process.argv[1]); if(!r.complete || r.pairedCases!==5 || r.completedTrials!==10) throw Error("Pilot incomplete")' "$RUNNER_TEMP/proofrun-results/report.json"
+          export PROOFRUN_SOURCE_COMMIT="$(git rev-parse HEAD)"
+          args=()
+          if [[ -n "$BENCH_INPUT_PRICE" || -n "$BENCH_OUTPUT_PRICE" ]]; then
+            args+=(--input-price "$BENCH_INPUT_PRICE" --output-price "$BENCH_OUTPUT_PRICE")
+          fi
+          npm run bench -- --out "$RUNNER_TEMP/proofrun-full-results" --limit 50 --steps "$BENCH_STEPS" --max-requests "$(node -e 'const n=Number(process.argv[1]); if(!Number.isSafeInteger(n)||n<1||n>200) process.exit(1); console.log(n*100)' "$BENCH_STEPS")" --min-request-interval-ms "$BENCH_INTERVAL" "${args[@]}" --yes
+      - uses: actions/upload-artifact@v4
+        if: always() && inputs.full_after_pilot && inputs.limit == '5'
+        with:
           name: proofrun-results-${{ github.run_id }}
           path: |
-            ${{ runner.temp }}/proofrun-results/report.json
-            ${{ runner.temp }}/proofrun-results/report.md
-            ${{ runner.temp }}/proofrun-results/trials.csv
-            ${{ runner.temp }}/proofrun-results/ledger.json
-            ${{ runner.temp }}/proofrun-results/runs/**/summary.json
+            ${{ runner.temp }}/proofrun-full-results/
+            !${{ runner.temp }}/proofrun-full-results/**/run.lock
+            !${{ runner.temp }}/proofrun-full-results/benchmark.lock
+            !${{ runner.temp }}/proofrun-full-results/**/*.tmp
+          overwrite: true
           if-no-files-found: warn
           retention-days: 30

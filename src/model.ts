@@ -7,6 +7,13 @@ async function boundedJson(response:Response,maxBytes=2*1024*1024):Promise<unkno
   finally{reader.releaseLock();}
   return JSON.parse(Buffer.concat(chunks).toString('utf8'));
 }
+export class ModelHttpError extends Error {
+  readonly status:number; readonly retryAfterMs?:number;
+  constructor(status:number,retryAfter:string|null=null){
+    super(`Model HTTP ${status}; check endpoint, credentials, quota, model support.`);this.name='ModelHttpError';this.status=status;
+    if(retryAfter!==null){const ms=/^\d+(?:\.\d+)?$/.test(retryAfter.trim())?Number(retryAfter)*1000:Date.parse(retryAfter)-Date.now();if(Number.isFinite(ms))this.retryAfterMs=Math.max(0,Math.ceil(ms));}
+  }
+}
 export class OpenAICompatibleModel implements Model {
   id:string; endpoint:string; apiKey:string; model:string; timeoutMs:number; temperature:number|null; maxOutputTokens:number;tokenParameter:'max_tokens'|'max_completion_tokens';
   constructor(opts:ModelOptions){
@@ -27,7 +34,7 @@ export class OpenAICompatibleModel implements Model {
     const headers:Record<string,string>={'Content-Type':'application/json'};if(this.apiKey)headers.Authorization=`Bearer ${this.apiKey}`;
     const body={model:this.model,messages,[this.tokenParameter]:this.maxOutputTokens,...(this.temperature===null?{}:{temperature:this.temperature})};
     const response=await fetch(this.endpoint,{method:'POST',headers,body:JSON.stringify(body),signal:AbortSignal.timeout(this.timeoutMs),redirect:'error'});
-    if(!response.ok){await response.body?.cancel();throw Error(`Model HTTP ${response.status}; check endpoint, credentials, quota, model support. Resume after resolving the issue; no automatic retry.`);}
+    if(!response.ok){await response.body?.cancel();throw new ModelHttpError(response.status,response.headers.get('retry-after'));}
     const result=await boundedJson(response) as any;const text=result.choices?.[0]?.message?.content;
     if(typeof text!=='string'||!text.trim())throw Error('Model returned no text action');
     const token=(x:unknown)=>Number.isSafeInteger(x)&&Number(x)>=0?Number(x):undefined;

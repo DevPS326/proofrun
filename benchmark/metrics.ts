@@ -2,7 +2,7 @@ import type { Mode, RunSummary } from '../src/types.ts';
 import type { HiddenScore } from './fixture.ts';
 export type Trial={caseId:string;mode:Mode;runDir:string;summary:RunSummary;hidden:HiddenScore;wallMs:number};
 export type Prices={inputPerMillion:number;outputPerMillion:number};
-export function trialCost(t:Trial,prices?:Prices):number|null{const u=t.summary.usage;return prices&&u.missingUsage===0?(u.inputTokens*prices.inputPerMillion+u.outputTokens*prices.outputPerMillion)/1e6:null;}
+export function trialCost(t:Trial,prices?:Prices):number|null{const u=t.summary.usage;return prices&&(u.missingUsage===0||(prices.inputPerMillion===0&&prices.outputPerMillion===0))?(u.inputTokens*prices.inputPerMillion+u.outputTokens*prices.outputPerMillion)/1e6:null;}
 export function computeMetrics(trials:Trial[],prices?:Prices){
   const ids=trials.map(t=>`${t.caseId}:${t.mode}`);if(new Set(ids).size!==ids.length)throw Error('Duplicate benchmark trial');
   const paired=new Set(trials.filter(t=>trials.some(u=>u.caseId===t.caseId&&u.mode!==t.mode&&!u.hidden.infrastructureError)&&!t.hidden.infrastructureError).map(t=>t.caseId));

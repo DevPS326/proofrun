@@ -34,12 +34,14 @@ npm run bench -- --out "$HOME/.proofrun/pilot" --limit 5 --steps 15 --max-reques
 PowerShell use an equivalent local output path without shell substitutions. If quota permits, run the complete experiment in a NEW output folder with the same model/sampling settings:
 
 ```sh
-npm run bench -- --out "$HOME/.proofrun/full" --limit 50 --steps 20 --max-requests 2000 --yes
+npm run bench -- --out "$HOME/.proofrun/full" --limit 50 --steps 15 --max-requests 1500 --yes
 ```
 
-For workflow-only evaluation add `--suite workflow --limit 10`, or `--suite micro --limit 40`. Budget is total attempted provider calls, not dollars. Set a low ceiling first if quota is uncertain. To calculate estimated cost, append **actual measured/account-listed** `--input-price` and `--output-price` USD per million tokens; both optional, both required together. Never invent prices. Token counts and configured rates estimate un-discounted model-call cost; not infrastructure cost or confirmed invoice charges. Missing usage or prices produces null cost.
+In GitHub Actions select `full_after_pilot` to run the fresh 50-pair experiment only after all ten pilot trials finish. Pilot and full reports are uploaded separately. The full stage uses the exact same model, controls and per-trial request ceiling. Resume a failed full stage using its `proofrun-results-RUN_ID` artifact and `limit=50`; a chained pilot checkpoint uses `proofrun-pilot-RUN_ID` (keep `full_after_pilot` enabled when resuming that pilot).
 
-Resume in the same directory with identical experiment settings, model identity, image ID, case fingerprint and prices. Increase `--max-requests` if needed. Do not rerun an unsuccessful arm with changed settings and present it as the original pair. Provider and scoring infrastructure errors pause the experiment; no hidden failures are fed back.
+For workflow-only evaluation add `--suite workflow --limit 10`, or `--suite micro --limit 40`. Budget is total attempted provider calls, not dollars. Set a low ceiling first if quota is uncertain. To calculate estimated cost, append **actual measured/account-listed** `--input-price` and `--output-price` USD per million tokens; both optional, both required together. Never invent prices. Token counts and configured rates estimate un-discounted model-call cost; not infrastructure cost or confirmed invoice charges. Missing usage or prices produces null cost unless both configured prices are zero (free tier); free-tier estimates are not verified invoices.
+
+Resume in the same directory with identical experiment settings, model identity, image ID, case fingerprint and prices. Increase `--max-requests` if needed. Do not rerun an unsuccessful arm with changed settings and present it as the original pair. Transient HTTP 408/429/5xx responses trigger bounded, logged backoff (at most four retries per trial, honoring Retry-After up to 120 seconds); failed requests still count toward trial and global budgets. Other provider and scoring infrastructure errors pause the experiment; no hidden failures are fed back. Hosted Actions uploads the entire synthetic checkpoint and can resume via `resume_run_id` with the same source commit, pinned sandbox image, model, case set, step limit, rate interval, and prices. No API key is written to state. Wall time includes any pause between resumed attempts.
 
 ## Design and metrics
 
