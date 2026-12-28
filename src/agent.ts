@@ -148,6 +148,16 @@ export async function runAgent(dirInput:string,model:Model,runner:Runner,approve
         const response=await model.complete(context);
         state.steps++;if(response.inputTokens!==undefined&&response.outputTokens!==undefined)state.usage.missingUsage--;
         state.usage.inputTokens+=response.inputTokens??0;state.usage.outputTokens+=response.outputTokens??0;
+        if(!response.text.trim()){
+          // A successful HTTP response may have no actionable text. Count it, preserve state, and
+          // never generate a synthetic model action or put an invalid empty assistant turn in context.
+          state.usage.emptyReplies=(state.usage.emptyReplies??0)+1;
+          const reason=response.emptyReason??'unknown';
+          progress?.(`step ${state.steps}: empty model response (${reason})`);
+          event('model_empty',{reason,inputTokens:response.inputTokens,outputTokens:response.outputTokens});
+          if(['content_filter','safety','blocked','refusal'].includes(reason))return finish('failed',`Provider declined the request (${reason})`,state.lastGate);
+          state.messages.push({role:'user',content:'The previous model response contained no actionable text. Reply with exactly one JSON action.'});save();continue;
+        }
         state.pending=response.text;state.messages.push({role:'assistant',content:response.text});save();
         event('model_action',{text:response.text,inputTokens:response.inputTokens,outputTokens:response.outputTokens});
       }

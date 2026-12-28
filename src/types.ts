@@ -13,8 +13,8 @@ export type Config = {
 export type Mode = 'gate' | 'ungated';
 export type Verdict = 'verified' | 'claimed' | 'failed' | 'inconclusive';
 export type Message = { role: 'system' | 'user' | 'assistant'; content: string };
-export type Usage = { inputTokens: number; outputTokens: number; requests: number; missingUsage: number };
-export type ModelReply = { text: string; inputTokens?: number; outputTokens?: number };
+export type Usage = { inputTokens: number; outputTokens: number; requests: number; missingUsage: number; emptyReplies?: number };
+export type ModelReply = { text: string; inputTokens?: number; outputTokens?: number; emptyReason?: string };
 export interface Model { id: string; canRequest?(): void; complete(messages: Message[]): Promise<ModelReply> }
 export type RunResult = { exitCode: number | null; timedOut: boolean; output: string; error?: string; truncated?: boolean; durationMs: number };
 export interface Runner { run(root: string, command: Command): Promise<RunResult> }

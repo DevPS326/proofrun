@@ -48,7 +48,7 @@ on:
         required: false
         type: string
       source_commit:
-        description: Exact original source commit when resuming after a code change
+        description: Original source SHA for strict resume; migrate:SHA for audited infrastructure-only migration
         required: false
         type: string
 permissions:
@@ -70,11 +70,12 @@ jobs:
       BENCH_INTERVAL: ${{ inputs.interval_ms }}
       BENCH_INPUT_PRICE: ${{ inputs.input_price }}
       BENCH_OUTPUT_PRICE: ${{ inputs.output_price }}
+      BENCH_SOURCE: ${{ inputs.source_commit }}
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          ref: ${{ inputs.source_commit || github.sha }}
+          ref: ${{ startsWith(inputs.source_commit, 'migrate:') && github.sha || inputs.source_commit || github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -101,6 +102,7 @@ jobs:
           PROOFRUN_API_KEY: ${{ secrets.PROOFRUN_API_KEY }}
         run: |
           export PROOFRUN_SOURCE_COMMIT="$(git rev-parse HEAD)"
+          if [[ "$BENCH_SOURCE" == migrate:* ]]; then export PROOFRUN_RESUME_FROM_COMMIT="${BENCH_SOURCE#migrate:}"; fi
           args=()
           if [[ -n "$BENCH_INPUT_PRICE" || -n "$BENCH_OUTPUT_PRICE" ]]; then
             args+=(--input-price "$BENCH_INPUT_PRICE" --output-price "$BENCH_OUTPUT_PRICE")

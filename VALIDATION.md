@@ -32,3 +32,7 @@ Validated source commit: `992d5f73aef48af0ea9eeb1e4b825ffaa0a07d2d`. Initial run
 ## First live pilot attempt (infrastructure failure)
 
 Run https://github.com/DevPS326/proofrun/actions/runs/52381335687 authenticated to Gemini 3.5 Flash-Lite and completed A01 ungated (9 model requests; independent hidden checks passed). The first gated request received HTTP 503. The run stopped, uploaded a partial artifact, and did not produce a completed paired comparison. This is not a model-performance result. The next revision adds rate pacing, bounded transient retries and portable checkpoints, so the failed pilot is restarted rather than silently selecting a completed trial.
+
+## Second live pilot attempt (checkpoint retained)
+
+Run https://github.com/DevPS326/proofrun/actions/runs/52382453011 completed 3 of 10 trials (A01 ungated/gated and S01 gated; all three passed hidden checks), 1 completed pair, 27 provider attempts. S01 ungated paused after an HTTP success response without text. No complete pilot/full comparison is claimed. Artifact SHA-256 `2bff57070f12e4bc8e2569acf0bdbf4c915f2656131ac27d0394ef8e63c30695` was verified. Infrastructure-only recovery handles empty replies without fabricating model actions and records source provenance when resuming this diagnostic pilot.

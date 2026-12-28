@@ -13,7 +13,8 @@ import {generateReproduction} from '../src/reproduction.ts';
 import {expectedWriteHash,manifestHash,writeFile,relative} from '../src/workspace.ts';
 import {VerificationGate} from '../src/gate.ts';
 import {createPatch,exportEvidence,replayVerification} from '../src/audit.ts';
-import {OpenAICompatibleModel,ModelHttpError} from '../src/model.ts';
+import {OpenAICompatibleModel,ModelHttpError,ModelTransportError} from '../src/model.ts';
+import {validateCheckpointMetadata} from '../benchmark/checkpoint.ts';
 import {retryProvider,requestPacer} from '../benchmark/retry.ts';
 import {localFixtureRunner as runner} from './local-runner.ts';
 import {selectCases,saveReport} from '../benchmark/report.ts';
@@ -58,11 +59,13 @@ test('token and request budgets pause without silently claiming completion',asyn
   const {run}=setup(t,{maxTokens:15});const result=await runAgent(run,scripted([{type:'list'}]),runner,approve);assert.equal(result.verdict,'inconclusive');assert.equal(result.usage.requests,1);
 });
 test('model adapter sends auth and bounded output, parses usage, handles HTTP errors',async t=>{
-  const server=http.createServer((req,res)=>{let body='';req.on('data',c=>body+=c.toString());req.on('end',()=>{const parsed=JSON.parse(body);assert.equal(req.url,'/v1/chat/completions');assert.equal(req.headers.authorization,'Bearer test-secret');assert.equal(parsed.max_tokens,256);if(parsed.model==='fail'){res.writeHead(429);res.end('no quota');return;}res.setHeader('Content-Type','application/json');res.end(JSON.stringify({choices:[{message:{content:'{"type":"list"}'}}],usage:{prompt_tokens:7,completion_tokens:3}}));});});
+  const server=http.createServer((req,res)=>{let body='';req.on('data',c=>body+=c.toString());req.on('end',()=>{const parsed=JSON.parse(body);assert.equal(req.url,'/v1/chat/completions');assert.equal(req.headers.authorization,'Bearer test-secret');assert.equal(parsed.max_tokens,256);if(parsed.model==='fail'){res.writeHead(429);res.end('no quota');return;}if(parsed.model==='empty'){res.end(JSON.stringify({choices:[{message:{content:null},finish_reason:'length'}],usage:{prompt_tokens:7,completion_tokens:256}}));return;}if(parsed.model==='malformed'){res.end('{');return;}res.setHeader('Content-Type','application/json');res.end(JSON.stringify({choices:[{message:{content:'{"type":"list"}'}}],usage:{prompt_tokens:7,completion_tokens:3}}));});});
   await new Promise<void>((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});t.after(()=>new Promise<void>(resolve=>server.close(()=>resolve())));
   const address=server.address() as {port:number};const baseUrl=`http://127.0.0.1:${address.port}/v1`;
   const m=new OpenAICompatibleModel({baseUrl,apiKey:'test-secret',model:'fixture',maxOutputTokens:256});assert(!m.id.includes('test-secret'));const result=await m.complete([{role:'user',content:'list'}]);assert.equal(result.inputTokens,7);assert.equal(result.outputTokens,3);
   await assert.rejects(new OpenAICompatibleModel({baseUrl,apiKey:'test-secret',model:'fail',maxOutputTokens:256}).complete([{role:'user',content:'list'}]),/429/);
+  const empty=await new OpenAICompatibleModel({baseUrl,apiKey:'test-secret',model:'empty',maxOutputTokens:256}).complete([{role:'user',content:'list'}]);assert.deepEqual(empty,{text:'',emptyReason:'length',inputTokens:7,outputTokens:256});
+  await assert.rejects(new OpenAICompatibleModel({baseUrl,apiKey:'test-secret',model:'malformed',maxOutputTokens:256}).complete([{role:'user',content:'list'}]),ModelTransportError);
 });
 test('stratified pilot includes workflow and four micro categories; report distinguishes incomplete experiment',t=>{
   const p=selectCases(CASES,5);assert.equal(new Set(p.map(c=>c.category)).size,5);assert.equal(selectCases(CASES,10,'workflow').length,10);
@@ -83,9 +86,22 @@ test('patch normalization preserves changed program text resembling a patch head
 
 test('provider retry backs off on transient errors, honors Retry-After and refuses long quota windows',async()=>{
   let calls=0;const waits:number[]=[];const statuses:number[]=[];
-  const result=await retryProvider(async()=>{calls++;if(calls===1)throw new ModelHttpError(503,'2');if(calls===2)throw new ModelHttpError(429,'40');return 'ok';},e=>statuses.push(e.status),async ms=>{waits.push(ms);});
+  const result=await retryProvider(async()=>{calls++;if(calls===1)throw new ModelHttpError(503,'2');if(calls===2)throw new ModelHttpError(429,'40');return 'ok';},e=>{assert(e instanceof ModelHttpError);statuses.push(e.status);},async ms=>{waits.push(ms);});
   assert.equal(result,'ok');assert.deepEqual(statuses,[503,429]);assert.deepEqual(waits,[3000,40000]);
   await assert.rejects(retryProvider(async()=>{throw new ModelHttpError(429,'900');},()=>assert.fail('long quota should not retry'),async()=>{}),/429/);
   await assert.rejects(retryProvider(async()=>{throw new ModelHttpError(401);},()=>assert.fail('auth should not retry'),async()=>{}),/401/);
   let now=0;const spacing:number[]=[];const pace=requestPacer(2500,()=>now,async ms=>{spacing.push(ms);now+=ms;});await pace();now+=1000;await pace();assert.deepEqual(spacing,[1500]);
 });
+
+test('empty HTTP-success reply consumes a request without creating a fake action or aborting the benchmark',async t=>{
+  const {run}=setup(t,{},'ungated');let calls=0;
+  const model:Model={id:'test-model',async complete(messages){calls++;assert(!messages.some(m=>m.role==='assistant'&&!m.content));return calls===1?{text:'',emptyReason:'length',inputTokens:9,outputTokens:256}:{text:JSON.stringify({type:'give_up',reason:'test'}),inputTokens:5,outputTokens:2};}};
+  const result=await runAgent(run,model,runner,approve);assert.equal(result.verdict,'failed');assert.equal(result.usage.requests,2);assert.equal(result.usage.emptyReplies,1);assert.equal(result.usage.outputTokens,258);assert.equal(result.usage.missingUsage,0);assert.equal(calls,2);assert.match(fs.readFileSync(path.join(run,'events.jsonl'),'utf8'),/model_empty/);
+  const a=setup(t,{maxSteps:2},'ungated');const exhausted=await runAgent(a.run,{id:'test-model',async complete(){return{text:'',emptyReason:'unknown'};}},runner,approve);assert.equal(exhausted.verdict,'inconclusive');assert.equal(exhausted.usage.requests,2);assert.equal(exhausted.usage.emptyReplies,2);
+  const b=setup(t,{},'ungated');const refused=await runAgent(b.run,{id:'test-model',async complete(){return{text:'',emptyReason:'content_filter'};}},runner,approve);assert.equal(refused.verdict,'failed');assert.equal(refused.usage.requests,1);
+});
+test('audited checkpoint migration permits only an explicitly approved prior SHA with identical settings',()=>{
+  const old={sourceCommit:'a'.repeat(40),modelId:'fixed',limit:5,config:{maxSteps:15}},next={...old,sourceCommit:'b'.repeat(40)};
+  assert.equal(validateCheckpointMetadata(old,old),undefined);assert.throws(()=>validateCheckpointMetadata(old,next));assert.throws(()=>validateCheckpointMetadata(old,{...next,limit:50},old.sourceCommit));assert.throws(()=>validateCheckpointMetadata(old,next,'c'.repeat(40)));assert.deepEqual(validateCheckpointMetadata(old,next,old.sourceCommit),{from:old.sourceCommit,to:next.sourceCommit,reason:'operator-approved-infrastructure-only-migration'});
+});
+test('transport failures retry without being recorded as HTTP status',async()=>{let calls=0;const seen:string[]=[];const result=await retryProvider(async()=>{if(++calls===1)throw new ModelTransportError('timeout');return 'ok';},e=>{assert(e instanceof ModelTransportError);seen.push(e.kind);},async()=>{});assert.equal(result,'ok');assert.deepEqual(seen,['timeout']);});

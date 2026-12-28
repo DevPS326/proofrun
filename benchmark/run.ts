@@ -11,6 +11,8 @@ import { atomic, createRun, runAgent } from '../src/agent.ts';
 import type { Mode, Model } from '../src/types.ts';
 import { saveReport, selectCases } from './report.ts';
 import { retryProvider,requestPacer,RETRY_POLICY } from './retry.ts';
+import { validateCheckpointMetadata,type SourceRevision } from './checkpoint.ts';
+import { ModelHttpError } from '../src/model.ts';
 const HELP=`Paired benchmark: 50 synthetic bugs (40 micro + 10 multi-file workflows), ungated vs mandatory verification.
 Usage: npm run bench -- --out /absolute/result/dir --yes [--suite all|micro|workflow] [--limit 5] [--steps 20] [--max-requests N] [--min-request-interval-ms 2500] [--model NAME] [--input-price USD_PER_M_INPUT] [--output-price USD_PER_M_OUTPUT]
 Requires Docker and configured model API. Reuse --out and experiment settings to resume; --max-requests may be increased to continue. Price flags optional. Full default: 100 trials, at most 2,000 model requests. Pilot with --limit 5 for one defect per category. Both arms use declarative reproduction.
@@ -32,10 +34,10 @@ async function main(){
   const lock=path.join(out,'benchmark.lock');fs.writeFileSync(lock,JSON.stringify({pid:process.pid,host:os.hostname()}),{flag:'wx',mode:0o600});
   try{
     const metadata={version:3,sourceCommit:process.env.PROOFRUN_SOURCE_COMMIT??process.env.GITHUB_SHA??null,imageId,suiteHash:suiteHash(selected),suite,limit,caseIds:selected.map(c=>c.id),config,modelId:model.id,prices:prices??null,intervalMs:interval,retryPolicy:RETRY_POLICY};
-    const file=path.join(out,'ledger.json');let ledger:{metadata:typeof metadata;requestsStarted:number;providerRetries:Array<{caseId:string;mode:Mode;status:number;delayMs:number;attempt:number}>;entries:Entry[]};
-    if(fs.existsSync(file)){ledger=JSON.parse(fs.readFileSync(file,'utf8'));if(JSON.stringify(ledger.metadata)!==JSON.stringify(metadata))throw Error('Benchmark settings differ; use original settings or new output directory');}
+    const file=path.join(out,'ledger.json');let ledger:{metadata:typeof metadata;requestsStarted:number;providerRetries:Array<{caseId:string;mode:Mode;status?:number;kind?:string;delayMs:number;attempt:number}>;sourceRevisions?:SourceRevision[];entries:Entry[]};
+    if(fs.existsSync(file)){ledger=JSON.parse(fs.readFileSync(file,'utf8'));const migration=validateCheckpointMetadata(ledger.metadata,metadata,process.env.PROOFRUN_RESUME_FROM_COMMIT);if(migration){ledger.sourceRevisions=[...(ledger.sourceRevisions??[]),migration];ledger.metadata=metadata;atomic(file,ledger);console.error(`Audited checkpoint migration: ${migration.from} -> ${migration.to}; unchanged experiment settings`);}}
     else{ledger={metadata,requestsStarted:0,providerRetries:[],entries:[]};atomic(file,ledger);}
-    const report=()=>saveReport(out,{...metadata,requestsStarted:ledger.requestsStarted,requestLimit,providerRetries:ledger.providerRetries},ledger.entries.flatMap(e=>e.trial?[e.trial]:[]),selected,prices);
+    const report=()=>saveReport(out,{...metadata,requestsStarted:ledger.requestsStarted,requestLimit,providerRetries:ledger.providerRetries,sourceRevisions:ledger.sourceRevisions??[]},ledger.entries.flatMap(e=>e.trial?[e.trial]:[]),selected,prices);
     // Count requests durably before dispatch, globally across all pairs. On a pause, rerun with a
     // larger total request ceiling. Transient errors are retried transparently and charged to both budgets.
     const boundedModel:Model={id:model.id,canRequest(){if(ledger.requestsStarted>=requestLimit)throw Error('Global request ceiling reached; resume with a larger --max-requests');},async complete(messages){this.canRequest?.();ledger.requestsStarted++;atomic(file,ledger);await pace();return model.complete(messages);}};
@@ -49,7 +51,7 @@ async function main(){
         console.error(`[${i+1}/${limit}] ${c.id} ${mode}`);
         if(!/^runs\/[0-9a-f-]{36}$/.test(entry.runDir))throw Error('Invalid checkpoint run path');
         const runDir=path.join(out,entry.runDir);
-        let summary;try{summary=await retryProvider(()=>runAgent(runDir,boundedModel,runner,async()=>true,line=>console.error(`  ${line}`)),(e,delayMs,attempt)=>{ledger.providerRetries.push({caseId:c.id,mode,status:e.status,delayMs,attempt});atomic(file,ledger);console.error(`  transient HTTP ${e.status}; retry ${attempt}/${RETRY_POLICY.maxRetries} after ${delayMs}ms (requests remain counted)`);});}catch(e){report();throw e;}
+        let summary;try{summary=await retryProvider(()=>runAgent(runDir,boundedModel,runner,async()=>true,line=>console.error(`  ${line}`)),(e,delayMs,attempt)=>{const detail=e instanceof ModelHttpError?{status:e.status}:{kind:e.kind};ledger.providerRetries.push({caseId:c.id,mode,...detail,delayMs,attempt});atomic(file,ledger);console.error(`  transient ${e instanceof ModelHttpError?'HTTP '+e.status:e.kind}; retry ${attempt}/${RETRY_POLICY.maxRetries} after ${delayMs}ms (requests remain counted)`);});}catch(e){report();throw e;}
         const hidden=await scoreHidden(path.join(runDir,'worktree'),c.hidden,runner);if(hidden.infrastructureError){report();throw Error(`Hidden scorer infrastructure error on ${c.id}; no trial committed. Fix and resume.`);}
         entry.trial={caseId:c.id,mode,runDir:entry.runDir,summary:{...summary,worktree:path.posix.join(entry.runDir,'worktree')},hidden,wallMs:Date.now()-entry.createdAt};atomic(file,ledger);report();console.error(`  ${summary.verdict}; hidden ${hidden.passed?'PASS':'FAIL'}`);
       }

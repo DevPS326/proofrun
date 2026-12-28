@@ -14,6 +14,10 @@ export class ModelHttpError extends Error {
     if(retryAfter!==null){const ms=/^\d+(?:\.\d+)?$/.test(retryAfter.trim())?Number(retryAfter)*1000:Date.parse(retryAfter)-Date.now();if(Number.isFinite(ms))this.retryAfterMs=Math.max(0,Math.ceil(ms));}
   }
 }
+export class ModelTransportError extends Error {
+  readonly kind:'timeout'|'network'|'malformed-json';
+  constructor(kind:ModelTransportError['kind']){super(`Model transport error: ${kind}`);this.name='ModelTransportError';this.kind=kind;}
+}
 export class OpenAICompatibleModel implements Model {
   id:string; endpoint:string; apiKey:string; model:string; timeoutMs:number; temperature:number|null; maxOutputTokens:number;tokenParameter:'max_tokens'|'max_completion_tokens';
   constructor(opts:ModelOptions){
@@ -33,12 +37,19 @@ export class OpenAICompatibleModel implements Model {
   async complete(messages:Message[]):Promise<ModelReply>{
     const headers:Record<string,string>={'Content-Type':'application/json'};if(this.apiKey)headers.Authorization=`Bearer ${this.apiKey}`;
     const body={model:this.model,messages,[this.tokenParameter]:this.maxOutputTokens,...(this.temperature===null?{}:{temperature:this.temperature})};
-    const response=await fetch(this.endpoint,{method:'POST',headers,body:JSON.stringify(body),signal:AbortSignal.timeout(this.timeoutMs),redirect:'error'});
+    let response:Response;try{response=await fetch(this.endpoint,{method:'POST',headers,body:JSON.stringify(body),signal:AbortSignal.timeout(this.timeoutMs),redirect:'error'});}
+    catch(e){if(e instanceof Error&&(e.name==='TimeoutError'||e.name==='AbortError'))throw new ModelTransportError('timeout');if(e instanceof TypeError)throw new ModelTransportError('network');throw e;}
     if(!response.ok){await response.body?.cancel();throw new ModelHttpError(response.status,response.headers.get('retry-after'));}
-    const result=await boundedJson(response) as any;const text=result.choices?.[0]?.message?.content;
-    if(typeof text!=='string'||!text.trim())throw Error('Model returned no text action');
+    let result:any;try{result=await boundedJson(response);}catch(e){if(e instanceof SyntaxError)throw new ModelTransportError('malformed-json');throw e;}
+    const choice=result?.choices?.[0],text=choice?.message?.content;
     const token=(x:unknown)=>Number.isSafeInteger(x)&&Number(x)>=0?Number(x):undefined;
-    return{text,inputTokens:token(result.usage?.prompt_tokens),outputTokens:token(result.usage?.completion_tokens)};
+    const usage={inputTokens:token(result?.usage?.prompt_tokens),outputTokens:token(result?.usage?.completion_tokens)};
+    if(typeof text!=='string'||!text.trim()){
+      const raw=String(choice?.finish_reason??'').toLowerCase();
+      const reason=choice?.message?.refusal?'refusal':['length','stop','content_filter','safety','blocked','tool_calls'].includes(raw)?raw:'unknown';
+      return{text:'',emptyReason:reason,...usage};
+    }
+    return{text,...usage};
   }
 }
 export function modelFromEnv(modelName?:string):OpenAICompatibleModel{
