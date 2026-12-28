@@ -7,7 +7,8 @@ import http from 'node:http';
 import {execFileSync} from 'node:child_process';
 import {createRun,runAgent,loadState,atomic} from '../src/agent.ts';
 import {DEFAULT_CONFIG} from '../src/config.ts';
-import {createFixture,scoreHidden} from '../benchmark/fixture.ts';
+import {createFixture,scoreHidden,suiteHash} from '../benchmark/fixture.ts';
+import {mergeLedgers,type ShardLedger} from '../benchmark/merge.ts';
 import {CASES} from '../benchmark/cases.ts';
 import {generateReproduction} from '../src/reproduction.ts';
 import {expectedWriteHash,manifestHash,writeFile,relative} from '../src/workspace.ts';
@@ -105,3 +106,9 @@ test('audited checkpoint migration permits only an explicitly approved prior SHA
   assert.equal(validateCheckpointMetadata(old,old),undefined);assert.throws(()=>validateCheckpointMetadata(old,next));assert.throws(()=>validateCheckpointMetadata(old,{...next,limit:50},old.sourceCommit));assert.throws(()=>validateCheckpointMetadata(old,next,'c'.repeat(40)));assert.deepEqual(validateCheckpointMetadata(old,next,old.sourceCommit),{from:old.sourceCommit,to:next.sourceCommit,reason:'operator-approved-infrastructure-only-migration'});
 });
 test('transport failures retry without being recorded as HTTP status',async()=>{let calls=0;const seen:string[]=[];const result=await retryProvider(async()=>{if(++calls===1)throw new ModelTransportError('timeout');return 'ok';},e=>{assert(e instanceof ModelTransportError);seen.push(e.kind);},async()=>{});assert.equal(result,'ok');assert.deepEqual(seen,['timeout']);});
+
+test('five shards merge exactly 50 fresh defect pairs; duplicates, partials and model mismatches are rejected',()=>{
+  const ledgers:ShardLedger[]=Array.from({length:5},(_,i)=>{const cases=selectCases(CASES,10,'all',i*10);return{metadata:{sourceCommit:'a'.repeat(40),backend:'frozen-local-model',suite:'all',limit:10,offset:i*10,caseIds:cases.map(c=>c.id),suiteHash:suiteHash(cases),modelId:'local',config:{maxSteps:15},prices:{inputPerMillion:0,outputPerMillion:0}},requestsStarted:20,providerRetries:[],entries:cases.flatMap(c=>(['gate','ungated'] as const).map(mode=>({caseId:c.id,mode,trial:{caseId:c.id,mode,runDir:'r',wallMs:4,summary:{verdict:mode==='gate'?'verified':'claimed',mode,reason:'fixture',steps:1,task:c.task,worktree:'r/w',runId:'r',usage:{inputTokens:10,outputTokens:5,requests:1,missingUsage:0}},hidden:{passed:true,passedChecks:c.hidden.length,totalChecks:c.hidden.length,infrastructureError:false,reason:''}}})))}});
+  const merged=mergeLedgers(ledgers);assert.equal(merged.trials.length,100);assert.equal(merged.metadata.requestsStarted,100);assert.equal(merged.cases.length,50);
+  assert.throws(()=>mergeLedgers([...ledgers.slice(0,4),ledgers[0]]),/duplicate/i);const partial=structuredClone(ledgers);partial[1].entries.pop();assert.throws(()=>mergeLedgers(partial),/Incomplete/);const bad=structuredClone(ledgers);bad[2].metadata.modelId='other';assert.throws(()=>mergeLedgers(bad),/Incompatible/);
+});

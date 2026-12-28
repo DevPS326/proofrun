@@ -1,0 +1,180 @@
+# No external inference credentials, no paid API. Manual only.
+name: Keyless local paired benchmark
+on:
+  workflow_dispatch:
+    inputs:
+      full_after_pilot:
+        description: Run fresh 50-pair benchmark in five shards after completing pilot
+        type: boolean
+        default: true
+        required: true
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: proofrun-local-benchmark
+  cancel-in-progress: false
+env:
+  PROOFRUN_MODEL: qwen3-4b-instruct-2507-q4-k-m
+  PROOFRUN_BASE_URL: http://127.0.0.1:8080/v1
+  PROOFRUN_API_KEY: ''
+  PROOFRUN_JSON_MODE: '1'
+  PROOFRUN_MAX_OUTPUT_TOKENS: '2048'
+  PROOFRUN_TIMEOUT_MS: '300000'
+  PROOFRUN_TEMPERATURE: '0'
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    outputs:
+      image_ref: ${{ steps.model.outputs.image_ref }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm test
+      - name: Pull pinned sandbox
+        run: |
+          docker pull node@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f
+          docker tag node@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f node:24-alpine
+      - run: npm run test:docker
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/proofrun-model
+          key: proofrun-qwen3-4b-q4-3605803b
+      - name: Start verified keyless model
+        id: model
+        run: bash .github/scripts/start-local-model.sh
+      - name: Restore previous pilot checkpoint on rerun
+        if: github.run_attempt > 1
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: proofrun-local-pilot
+          path: ${{ runner.temp }}/proofrun-local-pilot
+      - name: Five-defect pilot
+        timeout-minutes: 100
+        run: npm run bench -- --out "$RUNNER_TEMP/proofrun-local-pilot" --limit 5 --steps 15 --max-requests 150 --min-request-interval-ms 0 --input-price 0 --output-price 0 --yes
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: proofrun-local-pilot
+          path: |
+            ${{ runner.temp }}/proofrun-local-pilot/
+            !${{ runner.temp }}/proofrun-local-pilot/**/run.lock
+            !${{ runner.temp }}/proofrun-local-pilot/benchmark.lock
+            !${{ runner.temp }}/proofrun-local-pilot/**/*.tmp
+          overwrite: true
+          retention-days: 30
+          if-no-files-found: warn
+      - name: Require complete pilot
+        run: node -e 'const r=require(process.argv[1]); if(!r.complete || r.pairedCases!==5 || r.completedTrials!==10) process.exit(1)' "$RUNNER_TEMP/proofrun-local-pilot/report.json"
+      - name: Stop local inference server
+        if: always()
+        run: docker rm -f proofrun-inference || true
+  full:
+    needs: pilot
+    if: inputs.full_after_pilot
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        shard: [0, 1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Pull pinned sandbox
+        run: |
+          docker pull node@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f
+          docker tag node@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f node:24-alpine
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/proofrun-model
+          key: proofrun-qwen3-4b-q4-3605803b
+      - name: Start same frozen local model
+        env:
+          MODEL_IMAGE: ${{ needs.pilot.outputs.image_ref }}
+        run: bash .github/scripts/start-local-model.sh "$MODEL_IMAGE"
+      - name: Restore previous shard checkpoint on rerun
+        if: github.run_attempt > 1
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: proofrun-local-shard-${{ matrix.shard }}
+          path: ${{ runner.temp }}/proofrun-local-shard
+      - name: Run ten paired defects
+        timeout-minutes: 300
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: npm run bench -- --out "$RUNNER_TEMP/proofrun-local-shard" --offset "$((SHARD*10))" --limit 10 --steps 15 --max-requests 300 --min-request-interval-ms 0 --input-price 0 --output-price 0 --yes
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: proofrun-local-shard-${{ matrix.shard }}
+          path: |
+            ${{ runner.temp }}/proofrun-local-shard/
+            !${{ runner.temp }}/proofrun-local-shard/**/run.lock
+            !${{ runner.temp }}/proofrun-local-shard/benchmark.lock
+            !${{ runner.temp }}/proofrun-local-shard/**/*.tmp
+          overwrite: true
+          retention-days: 30
+          if-no-files-found: warn
+      - name: Stop local inference server
+        if: always()
+        run: docker rm -f proofrun-inference || true
+  merge:
+    needs: full
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: proofrun-local-shard-*
+          path: ${{ runner.temp }}/proofrun-shards
+      - name: Verify all 100 trials and merge
+        run: node benchmark/merge.ts "$RUNNER_TEMP/proofrun-shards" "$RUNNER_TEMP/proofrun-full"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: proofrun-local-full-results
+          path: ${{ runner.temp }}/proofrun-full/
+          overwrite: true
+          retention-days: 30
+  publish:
+    needs: merge
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/download-artifact@v4
+        with:
+          name: proofrun-local-full-results
+          path: benchmark-results/local-${{ github.run_id }}
+      - name: Publish verified aggregate report and manifest
+        run: |
+          node -e 'const r=require(process.argv[1]);if(!r.complete||r.pairedCases!==50||r.completedTrials!==100)process.exit(1)' "$(pwd)/benchmark-results/local-$GITHUB_RUN_ID/report.json"
+          git config user.name 'ProofRun benchmark'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add -f "benchmark-results/local-$GITHUB_RUN_ID/report.json" "benchmark-results/local-$GITHUB_RUN_ID/report.md" "benchmark-results/local-$GITHUB_RUN_ID/trials.csv" "benchmark-results/local-$GITHUB_RUN_ID/manifest.json"
+          if git diff --cached --quiet; then echo 'Results already published'; exit 0; fi
+          git commit -m "Publish verified 100-trial keyless benchmark ($GITHUB_RUN_ID)"
+          git push origin HEAD:main

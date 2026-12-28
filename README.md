@@ -118,3 +118,7 @@ Exit codes: 0 = verified or ungated claimed; 2 = failed/inconclusive; 1 = setup,
 ## Publication / CI
 
 GitHub-ready source includes push/PR validation and a Docker integration job. A separate manual `Live paired benchmark` workflow runs only via workflow dispatch; it checks the configured repository secret and optional trusted endpoint variable (defaults to Gemini), applies request limits, and uploads report artifacts. See [RELEASE.md](RELEASE.md). Hosted CI evidence is linked in [VALIDATION.md](VALIDATION.md); numerical model results will be published only after actual live runs.
+
+## Keyless comparative benchmark
+
+The manual [Keyless local paired benchmark](https://github.com/DevPS326/proofrun/actions/workflows/local-benchmark.yml) uses an open-weight, Apache-2.0 Qwen3-4B-Instruct-2507 GGUF (Q4_K_M quantization from Unsloth) served by llama.cpp on the standard public GitHub Actions CPU runner, no inference credential or paid API. It verifies the model file SHA-256, freezes the inference image digest after the pilot, runs a fresh 10-trial pilot, then five independent 20-trial shards. The merge verifies the exact 50 paired cases, identical settings and request accounting before publishing aggregate reports in `benchmark-results/local-RUN_ID/`. Synthetic state checkpoints can be restored on a failed-job rerun. This conservative local model may score differently from hosted Gemini; do not combine results.

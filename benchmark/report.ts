@@ -21,10 +21,10 @@ export function saveReport(out:string,metadata:Record<string,unknown>,trials:Tri
   return result;
 }
 // Interleave categories for representative small pilots; the complete suite still includes every defect.
-export function selectCases(cases:BugCase[],limit:number,suite:'all'|'micro'|'workflow'='all'):BugCase[]{
+export function selectCases(cases:BugCase[],limit:number,suite:'all'|'micro'|'workflow'='all',offset=0):BugCase[]{
   const scoped=cases.filter(c=>suite==='all'||(suite==='workflow'?c.category==='workflow':c.category!=='workflow'));
-  if(!Number.isInteger(limit)||limit<1||limit>scoped.length)throw Error(`limit must be 1–${scoped.length} for ${suite}`);
+  if(!Number.isInteger(offset)||offset<0||!Number.isInteger(limit)||limit<1||offset+limit>scoped.length)throw Error(`offset and limit must select 1–${scoped.length} cases in ${suite}`);
   const groups=[...new Set(scoped.map(c=>c.category))].map(k=>scoped.filter(c=>c.category===k));const ordered:BugCase[]=[];
   for(let i=0;ordered.length<scoped.length;i++)for(const group of groups)if(group[i])ordered.push(group[i]);
-  return ordered.slice(0,limit);
+  return ordered.slice(offset,offset+limit);
 }

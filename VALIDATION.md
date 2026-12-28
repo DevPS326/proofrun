@@ -36,3 +36,7 @@ Run https://github.com/DevPS326/proofrun/actions/runs/52381335687 authenticated 
 ## Second live pilot attempt (checkpoint retained)
 
 Run https://github.com/DevPS326/proofrun/actions/runs/52382453011 completed 3 of 10 trials (A01 ungated/gated and S01 gated; all three passed hidden checks), 1 completed pair, 27 provider attempts. S01 ungated paused after an HTTP success response without text. No complete pilot/full comparison is claimed. Artifact SHA-256 `2bff57070f12e4bc8e2569acf0bdbf4c915f2656131ac27d0394ef8e63c30695` was verified. Infrastructure-only recovery handles empty replies without fabricating model actions and records source provenance when resuming this diagnostic pilot.
+
+## Third live pilot attempt (provider payment restriction)
+
+Run https://github.com/DevPS326/proofrun/actions/runs/52384681657 restored the earlier checkpoint and verified integrity/migration; the model API returned HTTP 402 on the next request. No new trial was completed. The 3/10 pilot trial checkpoint remains available, 28 attempted requests total, no full-model result. To preserve the owner's free-only constraint, do not pay or retry a payment-required provider. The separate keyless local workflow uses a different model, fresh pilot and fresh full comparison; Gemini's partial observations do not enter its metrics.
