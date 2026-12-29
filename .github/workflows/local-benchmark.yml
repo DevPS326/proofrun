@@ -77,7 +77,9 @@ jobs:
         run: node -e 'const r=require(process.argv[1]); if(!r.complete || r.pairedCases!==5 || r.completedTrials!==10) process.exit(1)' "$RUNNER_TEMP/proofrun-local-pilot/report.json"
       - name: Stop local inference server
         if: always()
-        run: docker rm -f proofrun-inference || true
+        run: |
+          docker inspect --format 'inference status={{.State.Status}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}} restarts={{.RestartCount}}' proofrun-inference || true
+          docker rm -f proofrun-inference || true
   full:
     needs: pilot
     if: github.event_name == 'push' || inputs.full_after_pilot
@@ -133,7 +135,9 @@ jobs:
           if-no-files-found: warn
       - name: Stop local inference server
         if: always()
-        run: docker rm -f proofrun-inference || true
+        run: |
+          docker inspect --format 'inference status={{.State.Status}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}} restarts={{.RestartCount}}' proofrun-inference || true
+          docker rm -f proofrun-inference || true
   merge:
     needs: full
     runs-on: ubuntu-latest

@@ -31,4 +31,5 @@ jobs:
       - run: docker pull node:24-alpine
       - run: npm run test:docker
       - run: npm run demo
+      - run: npm run demo:pilot
       - run: npm run validate:fixtures

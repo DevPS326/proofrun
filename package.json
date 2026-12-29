@@ -17,6 +17,7 @@
     "build": "node scripts/build.mjs",
     "prepack": "npm run build",
     "demo": "node examples/demo.ts",
+    "demo:pilot": "node examples/replay-pilot.ts",
     "test:docker": "node --test test/docker.integration.ts",
     "audit:fixtures": "node scripts/audit-fixtures.ts",
     "typecheck": "tsc --noEmit"

@@ -20,7 +20,18 @@ npm run build
 docker pull node:24-alpine
 npm run test:docker
 npm run demo
+npm run demo:pilot
 ```
+
+The [pilot replay](examples/replay-pilot.ts) feeds 26 recorded Qwen actions into the same agent loop in fresh worktrees. It reruns tests in Docker, checks each candidate fingerprint, then calls the separate scorer. No API key is required. These three deliberately selected examples illustrate different outcomes. See [all ten pilot rows](benchmark-results/pilot-52450441498/trials.csv) for the denominators.
+
+| Case | What happened | Independent checks |
+|---|---|---:|
+| S01, gated | The frozen palindrome test failed before the edit and passed after it. The gate verified the repair. | 3/3 |
+| W01, ungated | The model rewrote identical payment code and claimed success after a public test passed. | 1/3 |
+| N01, gated | The candidate fixed signed inputs, then the model gave up. | 3/3 |
+
+[Recorded actions](examples/pilot-traces.json) preserve the model's mistakes. Tool feedback is condensed for display. Replay uses only the recorded actions as input and computes fresh observations and verdicts. The output is a repeatability check, excluded from all solve rates.
 
 `demo` is a no-API, scripted repair of a bundled example in actual Docker. It should print a verified run directory. It is a smoke test, not a benchmark. `doctor` checks the local Docker image and reports whether model env vars are configured without revealing credentials:
 
