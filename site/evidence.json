@@ -1,0 +1,122 @@
+{
+  "sourceRun": 52386385961,
+  "job": 162039560469,
+  "sourceCommit": "d128d4569281c83aaee49443ff2ea90dc549ab77",
+  "kind": "scripted Docker smoke test (not live model benchmark)",
+  "task": "Fix clamp below lower bound",
+  "verdict": "verified",
+  "reason": "Clamp both upper and lower bounds\nSame reproduction: assertion fail before, pass after; protected files intact; existing tests pass",
+  "steps": [
+    "step 1: list",
+    "step 2: read src/solution.mjs",
+    "step 3: reproduce_cases",
+    "step 4: write src/solution.mjs",
+    "step 5: test",
+    "step 6: finish"
+  ],
+  "gate": {
+    "verdict": "verified",
+    "reason": "Same reproduction: assertion fail before, pass after; protected files intact; existing tests pass",
+    "reproHash": "9ab526fbbb3308516313c7d7d2cedb8520ed611cc61bbaa34a1322f1478afb17",
+    "baselineHash": "341001e1927449046e0537cdc3d3354843d8be373d627e16d77a33c9fedff392",
+    "workspaceHash": "ddc5183a2d7fb4962236679863a0385ff459f24ab5a4d5914abde6b66a06d3d9",
+    "baseline": {
+      "outcome": "fail",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        ".proofrun-repro.test.mjs"
+      ],
+      "result": {
+        "exitCode": 1,
+        "timedOut": false,
+        "output": "TAP version 13\n# Subtest: proofrun assertion 0\nnot ok 1 - proofrun assertion 0\n  ---\n  duration_ms: 2.651625\n  type: 'test'\n  location: '/workspace/.proofrun-repro.test.mjs:7:36'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly deep-equal:\n    \n    -5 !== 0\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 0\n  actual: -5\n  operator: 'deepStrictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///workspace/.proofrun-repro.test.mjs:7:118)\n    async Test.run (node:internal/test_runner/test:1439:7)\n    async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 0\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 108.868882\n",
+        "truncated": false,
+        "durationMs": 335
+      },
+      "counts": {
+        "tests": 1,
+        "passed": 0,
+        "failed": 1,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      }
+    },
+    "reproduction": {
+      "outcome": "pass",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        ".proofrun-repro.test.mjs"
+      ],
+      "result": {
+        "exitCode": 0,
+        "timedOut": false,
+        "output": "TAP version 13\n# Subtest: proofrun assertion 0\nok 1 - proofrun assertion 0\n  ---\n  duration_ms: 1.567226\n  type: 'test'\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 103.388415\n",
+        "truncated": false,
+        "durationMs": 320
+      },
+      "counts": {
+        "tests": 1,
+        "passed": 1,
+        "failed": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      }
+    },
+    "baselineRegression": {
+      "outcome": "pass",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "test/public.test.mjs"
+      ],
+      "result": {
+        "exitCode": 0,
+        "timedOut": false,
+        "output": "TAP version 13\n# Subtest: leaves an in-range number unchanged\nok 1 - leaves an in-range number unchanged\n  ---\n  duration_ms: 1.401839\n  type: 'test'\n  ...\n# Subtest: caps a number above the upper limit\nok 2 - caps a number above the upper limit\n  ---\n  duration_ms: 0.15593\n  type: 'test'\n  ...\n1..2\n# tests 2\n# suites 0\n# pass 2\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 106.102646\n",
+        "truncated": false,
+        "durationMs": 328
+      },
+      "counts": {
+        "tests": 2,
+        "passed": 2,
+        "failed": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      }
+    },
+    "candidateRegression": {
+      "outcome": "pass",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "test/public.test.mjs"
+      ],
+      "result": {
+        "exitCode": 0,
+        "timedOut": false,
+        "output": "TAP version 13\n# Subtest: leaves an in-range number unchanged\nok 1 - leaves an in-range number unchanged\n  ---\n  duration_ms: 1.405275\n  type: 'test'\n  ...\n# Subtest: caps a number above the upper limit\nok 2 - caps a number above the upper limit\n  ---\n  duration_ms: 0.158435\n  type: 'test'\n  ...\n1..2\n# tests 2\n# suites 0\n# pass 2\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 87.982826\n",
+        "truncated": false,
+        "durationMs": 302
+      },
+      "counts": {
+        "tests": 2,
+        "passed": 2,
+        "failed": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      }
+    }
+  },
+  "sourceBefore": "export function clamp(n, low, high) {\n  // Bug: the lower bound is ignored.\n  return Math.min(n, high);\n}\n",
+  "sourceAfter": "export function clamp(n,low,high){return Math.max(low,Math.min(n,high));}\n"
+}

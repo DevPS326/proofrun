@@ -112,3 +112,14 @@ test('five shards merge exactly 50 fresh defect pairs; duplicates, partials and 
   const merged=mergeLedgers(ledgers);assert.equal(merged.trials.length,100);assert.equal(merged.metadata.requestsStarted,100);assert.equal(merged.cases.length,50);
   assert.throws(()=>mergeLedgers([...ledgers.slice(0,4),ledgers[0]]),/duplicate/i);const partial=structuredClone(ledgers);partial[1].entries.pop();assert.throws(()=>mergeLedgers(partial),/Incomplete/);const bad=structuredClone(ledgers);bad[2].metadata.modelId='other';assert.throws(()=>mergeLedgers(bad),/Incompatible/);
 });
+test('initial inventory exposes real workspace paths to both arms and empty list guides recovery',async t=>{
+  for(const mode of ['gate','ungated'] as const){
+    const a=setup(t,{maxSteps:2},mode);let calls=0;
+    const model:Model={id:'test-model',async complete(messages){
+      calls++;const first=messages[1].content;assert.match(first,/Workspace file inventory/);assert.match(first,/"src\/solution\.mjs"/);assert.match(first,/"test\/public\.test\.mjs"/);assert(!first.includes('hidden.test'));
+      if(calls===1)return{text:JSON.stringify({type:'list',path:'src/not-a-file.mjs'}),inputTokens:3,outputTokens:2};
+      assert(messages.some(m=>m.content.includes('List the workspace root')));return{text:JSON.stringify({type:'give_up',reason:'test'}),inputTokens:3,outputTokens:2};
+    }};
+    assert.equal((await runAgent(a.run,model,runner,approve)).verdict,'failed');assert.equal(calls,2);
+  }
+});

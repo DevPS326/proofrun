@@ -1,0 +1,28 @@
+name: Evidence dashboard check
+on:
+  push:
+    branches: [main]
+    paths: ['site/**','vercel.json','.github/workflows/site-check.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-save --package-lock=false --no-fund --no-audit playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - run: bash site/build.sh
+      - run: |
+          python3 -m http.server 8000 --directory site > /tmp/site-server.log 2>&1 &
+          trap 'kill $!' EXIT
+          node site/smoke.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: proofrun-dashboard
+          path: proofrun-browser-demo.png

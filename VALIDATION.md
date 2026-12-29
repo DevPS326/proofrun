@@ -40,3 +40,12 @@ Run https://github.com/DevPS326/proofrun/actions/runs/52382453011 completed 3 of
 ## Third live pilot attempt (provider payment restriction)
 
 Run https://github.com/DevPS326/proofrun/actions/runs/52384681657 restored the earlier checkpoint and verified integrity/migration; the model API returned HTTP 402 on the next request. No new trial was completed. The 3/10 pilot trial checkpoint remains available, 28 attempted requests total, no full-model result. To preserve the owner's free-only constraint, do not pay or retry a payment-required provider. The separate keyless local workflow uses a different model, fresh pilot and fresh full comparison; Gemini's partial observations do not enter its metrics.
+
+
+## Keyless benchmark and independent artifact audit
+
+Hosted CI run [52386385961](https://github.com/DevPS326/proofrun/actions/runs/52386385961) passed all three jobs (35 unit tests, static typecheck on Ubuntu and Windows, Docker integration, scripted Docker smoke, and fixture validation). Commit `d128d4569281c83aaee49443ff2ea90dc549ab77`.
+
+[Run 52386385925](https://github.com/DevPS326/proofrun/actions/runs/52386385925) completed the five-defect/ten-trial diagnostic pilot, all five full shards, merge, and publication. Five shard ZIPs, the pilot ZIP and the full ZIP were downloaded; each SHA-256 matched the provider's published artifact digest. The local independent shard merge reproduced report.json, trials.csv and manifest.json byte-for-byte. Aggregate: 50 paired defects, 100 trials, gated solved 1/50 and ungated 0/50; gated had no claims, ungated 2 both incorrect. False claims per trial 0/50 vs 2/50; false-done rate among gated claims is undefined, not zero. API cost $0 at configured prices; no invoices or compute cost estimates are claimed. See [report](benchmark-results/local-52386385925/report.md).
+
+The pilot's model frequently guessed a nonexistent source path and gave up despite valid files. The next revision changes discovery context equally in both arms with a bounded inventory of actual snapshot paths and explicit recovery for empty lists, tested without using hidden labels. These changes do not retrospectively change the published benchmark.

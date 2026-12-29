@@ -4,7 +4,7 @@ Release candidate v0.2.0 | TypeScript | Node 24 | Docker | zero runtime dependen
 
 Coding agents can report a successful repair without having fixed the bug. ProofRun runs a bounded repair loop and requires a reproducible test-based evidence chain before accepting `finish`. It leaves the original repository untouched and produces a reviewable patch and replayable record.
 
-**Status:** functional release candidate, with [passing hosted Linux, Windows and Docker validation](https://github.com/DevPS326/proofrun/actions/runs/52380397401). See [VALIDATION.md](VALIDATION.md) for the exact checks and remaining release gates. Live model comparisons are not yet complete.
+**Status:** functional release candidate, with [passing hosted Linux, Windows and Docker validation](https://github.com/DevPS326/proofrun/actions/runs/52380397401). See [VALIDATION.md](VALIDATION.md) for the exact checks and remaining release gates. A complete 100-trial keyless benchmark is published below; it is a negative/low-power result, not a demonstration of improved solve effectiveness.
 
 ## Start in five minutes
 
@@ -117,8 +117,27 @@ Exit codes: 0 = verified or ungated claimed; 2 = failed/inconclusive; 1 = setup,
 
 ## Publication / CI
 
-GitHub-ready source includes push/PR validation and a Docker integration job. A separate manual `Live paired benchmark` workflow runs only via workflow dispatch; it checks the configured repository secret and optional trusted endpoint variable (defaults to Gemini), applies request limits, and uploads report artifacts. See [RELEASE.md](RELEASE.md). Hosted CI evidence is linked in [VALIDATION.md](VALIDATION.md); numerical model results will be published only after actual live runs.
+GitHub-ready source includes push/PR validation and a Docker integration job. A separate manual `Live paired benchmark` workflow runs only via workflow dispatch; it checks the configured repository secret and optional trusted endpoint variable (defaults to Gemini), applies request limits, and uploads report artifacts. See [RELEASE.md](RELEASE.md). Hosted CI evidence is linked in [VALIDATION.md](VALIDATION.md); the completed keyless report is linked below. The original incomplete Gemini pilot is not included.
 
 ## Keyless comparative benchmark
 
 The manual [Keyless local paired benchmark](https://github.com/DevPS326/proofrun/actions/workflows/local-benchmark.yml) uses an open-weight, Apache-2.0 Qwen3-4B-Instruct-2507 GGUF (Q4_K_M quantization from Unsloth) served by llama.cpp on the standard public GitHub Actions CPU runner, no inference credential or paid API. It verifies the model file SHA-256, freezes the inference image digest after the pilot, runs a fresh 10-trial pilot, then five independent 20-trial shards. The merge verifies the exact 50 paired cases, identical settings and request accounting before publishing aggregate reports in `benchmark-results/local-RUN_ID/`. Synthetic state checkpoints can be restored on a failed-job rerun. This conservative local model may score differently from hosted Gemini; do not combine results.
+
+
+## Completed, independently scored baseline (29 December 2026)
+
+[Full report](benchmark-results/local-52386385925/report.md) · [Trial CSV](benchmark-results/local-52386385925/trials.csv) · [Run](https://github.com/DevPS326/proofrun/actions/runs/52386385925) · [Manifest](benchmark-results/local-52386385925/manifest.json)
+
+| Metric | Ungated (50) | Gated (50) |
+|---|---:|---:|
+| Independently solved | 0/50 (0%) | 1/50 (2%) |
+| Completion claims | 2 | 0 |
+| Incorrect completion claims | 2 | 0 |
+| Incorrect completion claims / all trials | 4% | 0% |
+| Incorrect completion claims / claims | 100% | Undefined (no claims) |
+| Model requests | 322 | 392 |
+| Configured inference API cost | $0 | $0 |
+
+Qwen3-4B-Instruct-2507 Q4_K_M, 15 model requests or actions per trial, frozen model and environment; 714 attempts total. Hidden tests were evaluated separately from the verification gate. All 100 trials completed; five ledger ZIP digests and the aggregate and pilot ZIP digests matched GitHub, and an independent rerun of the shard merge reproduced report.json, trials.csv and manifest.json byte-for-byte. The pilot finished 10/10 trials but solved none. The zero false-claim count in the gated arm cannot establish a reliable improvement because the gated arm accepted no completions. One gated candidate passed the hidden tests without claiming completion. The model's dominant observed pilot failure was guessing nonexistent paths instead of inspecting the real source. A subsequent generic workspace-inventory improvement supplies exact snapshot paths and explicit empty-list recovery in both arms; its results, if run, must be evaluated and reported separately from this frozen baseline. No paid API requests were made by the keyless run. Runner resource/time costs are not included in the zero API-price accounting.
+
+The browser dashboard is an interactive evidence viewer. It replays the recorded scripted Docker smoke test and filters the completed benchmark trials; it does not run arbitrary repository code or an LLM in the visitor's browser.
