@@ -60,6 +60,8 @@ Run via `node dist/cli.mjs` after `npm run build`, or `npm link` then `proofrun`
 
 ## Architecture
 
+[Trace a repair through the agent loop, gate and independent scorer](docs/agent-and-gate.md).
+
 ```mermaid
 flowchart TD
   T[Repository plus task] --> S[Immutable baseline + isolated worktree]
@@ -76,12 +78,12 @@ flowchart TD
   G -->|Reject| A
   G -->|Verified| E[Evidence + patch + replay]
   A --> L[Atomic checkpoint + JSONL journal]
-  E --> H[Independent benchmark scorer]
+  A -->|Any terminal verdict| H[Independent benchmark scorer]
 ```
 
 | Module | Responsibility |
 |---|---|
-| `src/agent.ts` | Handwritten agent loop, strict actions, budget, permission, checkpoint and exact mutation recovery |
+| `src/agent.ts` | Agent loop, action validation, permissions, budgets and checkpoint recovery |
 | `src/workspace.ts` | File/path policy, snapshot, content hashes, atomic writes and exact-text edits |
 | `src/reproduction.ts` | Declarative JSON input/output assertions compiled by host |
 | `src/gate.ts` | Baseline/candidate reproduction, regression suites, test-count parity and integrity |
@@ -126,6 +128,22 @@ GitHub-ready source includes push/PR validation and a Docker integration job. A 
 The manual [Keyless local paired benchmark](https://github.com/DevPS326/proofrun/actions/workflows/local-benchmark.yml) uses an open-weight, Apache-2.0 Qwen3-4B-Instruct-2507 GGUF (Q4_K_M quantization from Unsloth) served by llama.cpp on the standard public GitHub Actions CPU runner, no inference credential or paid API. It verifies the model file SHA-256, freezes the inference image digest after the pilot, runs a fresh 10-trial pilot, then five independent 20-trial shards. The merge verifies the exact 50 paired cases, identical settings and request accounting before publishing aggregate reports in `benchmark-results/local-RUN_ID/`. Synthetic state checkpoints can be restored on a failed-job rerun. This conservative local model may score differently from hosted Gemini; do not combine results.
 
 
+## Repository inventory follow-up
+
+[Five-defect pilot](benchmark-results/pilot-52450441498/report.md) · [Trial CSV](benchmark-results/pilot-52450441498/trials.csv) · [Run 52450441498](https://github.com/DevPS326/proofrun/actions/runs/52450441498)
+
+Both arms now receive the actual file paths from the snapshot and guidance after an empty directory listing. The pilot used the same Qwen model and a 15-request limit per trial. Separate hidden tests scored all ten candidates.
+
+| Diagnostic pilot | Ungated | Gated |
+|---|---:|---:|
+| Solved | 3/5 | 2/5 |
+| Accepted completions | 5/5 | 1/5 |
+| Incorrect completions among claims | 2/5 | 0/1 |
+| Model requests | 37 | 51 |
+| Configured API cost per solve | $0 | $0 |
+
+The gate accepted fewer correct completions as well as fewer incorrect ones. Five pairs cannot establish an improvement. A local connection failure interrupted the pilot. The retry preserved the first seven results and charged all attempted requests to the original budgets. Nine attempts lack token counts. The full comparison uses fresh trials and excludes these pilot rows. CPU time is outside the API cost.
+
 ## Completed, independently scored baseline (29 December 2026)
 
 [Full report](benchmark-results/local-52386385925/report.md) · [Trial CSV](benchmark-results/local-52386385925/trials.csv) · [Run](https://github.com/DevPS326/proofrun/actions/runs/52386385925) · [Manifest](benchmark-results/local-52386385925/manifest.json)
@@ -140,6 +158,6 @@ The manual [Keyless local paired benchmark](https://github.com/DevPS326/proofrun
 | Model requests | 322 | 392 |
 | Configured inference API cost | $0 | $0 |
 
-Qwen3-4B-Instruct-2507 Q4_K_M, 15 model requests or actions per trial, frozen model and environment; 714 attempts total. Hidden tests were evaluated separately from the verification gate. All 100 trials completed; five ledger ZIP digests and the aggregate and pilot ZIP digests matched GitHub, and an independent rerun of the shard merge reproduced report.json, trials.csv and manifest.json byte-for-byte. The pilot finished 10/10 trials but solved none. The zero false-claim count in the gated arm cannot establish a reliable improvement because the gated arm accepted no completions. One gated candidate passed the hidden tests without claiming completion. The model's dominant observed pilot failure was guessing nonexistent paths instead of inspecting the real source. A subsequent generic workspace-inventory improvement supplies exact snapshot paths and explicit empty-list recovery in both arms; its results, if run, must be evaluated and reported separately from this frozen baseline. No paid API requests were made by the keyless run. Runner resource/time costs are not included in the zero API-price accounting.
+Qwen3-4B-Instruct-2507 Q4_K_M, 15 model requests or actions per trial, frozen model and environment; 714 attempts total. Hidden tests were evaluated separately from the verification gate. All 100 trials completed; five ledger ZIP digests and the aggregate and pilot ZIP digests matched GitHub, and an independent rerun of the shard merge reproduced report.json, trials.csv and manifest.json byte-for-byte. The pilot finished 10/10 trials but solved none. The zero false-claim count in the gated arm cannot establish a reliable improvement because the gated arm accepted no completions. One gated candidate passed the hidden tests without claiming completion. The model's dominant observed pilot failure was guessing nonexistent paths instead of inspecting the real source. A subsequent generic workspace-inventory improvement supplies exact snapshot paths and explicit empty-list recovery in both arms; the follow-up above reports it separately. No paid API requests were made by the keyless run. Runner resource/time costs are not included in the zero API-price accounting.
 
 The browser dashboard is an interactive evidence viewer. It replays the recorded scripted Docker smoke test and filters the completed benchmark trials; it does not run arbitrary repository code or an LLM in the visitor's browser.

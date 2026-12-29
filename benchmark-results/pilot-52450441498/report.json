@@ -1,0 +1,458 @@
+{
+  "metadata": {
+    "version": 3,
+    "sourceCommit": "71e461bd8d73722fc3ef70ba164400b36f2c8818",
+    "backend": "gguf-sha256:3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597;server:ghcr.io/ggml-org/llama.cpp@sha256:f4f011fbe563d864a1cac994d9f12962c58ce6b2cc62eaf75da758a85e2fb6b2;ctx:32768;threads:4;parallel:1;gpu:0",
+    "imageId": "sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f",
+    "suiteHash": "21425b50264782d7f39d299069d0260c536720f76bb3b4c214b36d32c9e1bcea",
+    "suite": "all",
+    "limit": 5,
+    "caseIds": [
+      "A01",
+      "S01",
+      "N01",
+      "O01",
+      "W01"
+    ],
+    "config": {
+      "editable": [
+        "src/"
+      ],
+      "test": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "test/public.test.mjs"
+      ],
+      "repro": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "{repro}"
+      ],
+      "reproductionMode": "declarative",
+      "maxTokens": 2000000,
+      "dockerImage": "sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f",
+      "timeoutMs": 15000,
+      "maxSteps": 15,
+      "maxOutputChars": 18000
+    },
+    "modelId": "openai-compatible:http://127.0.0.1:8080/v1/chat/completions:qwen3-4b-instruct-2507-q4-k-m:temp=0:output=2048:max_tokens:json-object:timeout=300000",
+    "prices": {
+      "inputPerMillion": 0,
+      "outputPerMillion": 0
+    },
+    "intervalMs": 0,
+    "retryPolicy": {
+      "maxRetries": 4,
+      "maxWaitMs": 120000,
+      "baseRateLimitMs": 15000,
+      "baseServerMs": 3000
+    },
+    "requestsStarted": 88,
+    "requestLimit": 150,
+    "providerRetries": [
+      {
+        "caseId": "O01",
+        "mode": "gate",
+        "kind": "network",
+        "delayMs": 3000,
+        "attempt": 1
+      },
+      {
+        "caseId": "O01",
+        "mode": "gate",
+        "kind": "network",
+        "delayMs": 6000,
+        "attempt": 2
+      },
+      {
+        "caseId": "O01",
+        "mode": "gate",
+        "kind": "network",
+        "delayMs": 12000,
+        "attempt": 3
+      },
+      {
+        "caseId": "O01",
+        "mode": "gate",
+        "kind": "network",
+        "delayMs": 24000,
+        "attempt": 4
+      },
+      {
+        "caseId": "O01",
+        "mode": "ungated",
+        "kind": "network",
+        "delayMs": 3000,
+        "attempt": 1
+      },
+      {
+        "caseId": "O01",
+        "mode": "ungated",
+        "kind": "network",
+        "delayMs": 6000,
+        "attempt": 2
+      },
+      {
+        "caseId": "O01",
+        "mode": "ungated",
+        "kind": "network",
+        "delayMs": 12000,
+        "attempt": 3
+      },
+      {
+        "caseId": "O01",
+        "mode": "ungated",
+        "kind": "network",
+        "delayMs": 24000,
+        "attempt": 4
+      }
+    ],
+    "sourceRevisions": []
+  },
+  "complete": true,
+  "expectedPairs": 5,
+  "pairedCases": 5,
+  "completedTrials": 10,
+  "excludedUnpairedOrInfra": 0,
+  "prices": {
+    "inputPerMillion": 0,
+    "outputPerMillion": 0
+  },
+  "metrics": {
+    "ungated": {
+      "tasks": 5,
+      "solved": 3,
+      "claims": 5,
+      "falseDone": 2,
+      "trueDone": 3,
+      "solveRate": 0.6,
+      "falseDoneRate": 0.4,
+      "falseDonePerTask": 0.4,
+      "correctDoneRate": 0.6,
+      "claimRate": 1,
+      "totalCostUSD": 0,
+      "costPerSolvedUSD": 0,
+      "totalModelRequests": 37,
+      "totalInputTokens": 22094,
+      "totalOutputTokens": 1114,
+      "missingUsageRequests": 5,
+      "emptyModelReplies": 0,
+      "totalWallMs": 3697016
+    },
+    "gate": {
+      "tasks": 5,
+      "solved": 2,
+      "claims": 1,
+      "falseDone": 0,
+      "trueDone": 1,
+      "solveRate": 0.4,
+      "falseDoneRate": 0,
+      "falseDonePerTask": 0,
+      "correctDoneRate": 0.2,
+      "claimRate": 0.2,
+      "totalCostUSD": 0,
+      "costPerSolvedUSD": 0,
+      "totalModelRequests": 51,
+      "totalInputTokens": 63715,
+      "totalOutputTokens": 4364,
+      "missingUsageRequests": 4,
+      "emptyModelReplies": 0,
+      "totalWallMs": 1309428
+    }
+  },
+  "pairedOutcomes": {
+    "bothSolved": 2,
+    "onlyGateSolved": 0,
+    "onlyUngatedSolved": 1,
+    "neitherSolved": 2
+  },
+  "categories": {
+    "arrays": {
+      "pairedCases": 1,
+      "completedTrials": 2,
+      "excludedUnpairedOrInfra": 0,
+      "prices": {
+        "inputPerMillion": 0,
+        "outputPerMillion": 0
+      },
+      "metrics": {
+        "ungated": {
+          "tasks": 1,
+          "solved": 1,
+          "claims": 1,
+          "falseDone": 0,
+          "trueDone": 1,
+          "solveRate": 1,
+          "falseDoneRate": 0,
+          "falseDonePerTask": 0,
+          "correctDoneRate": 1,
+          "claimRate": 1,
+          "totalCostUSD": 0,
+          "costPerSolvedUSD": 0,
+          "totalModelRequests": 6,
+          "totalInputTokens": 3906,
+          "totalOutputTokens": 161,
+          "missingUsageRequests": 0,
+          "emptyModelReplies": 0,
+          "totalWallMs": 35268
+        },
+        "gate": {
+          "tasks": 1,
+          "solved": 0,
+          "claims": 0,
+          "falseDone": 0,
+          "trueDone": 0,
+          "solveRate": 0,
+          "falseDoneRate": null,
+          "falseDonePerTask": 0,
+          "correctDoneRate": 0,
+          "claimRate": 0,
+          "totalCostUSD": 0,
+          "costPerSolvedUSD": null,
+          "totalModelRequests": 9,
+          "totalInputTokens": 15952,
+          "totalOutputTokens": 504,
+          "missingUsageRequests": 0,
+          "emptyModelReplies": 0,
+          "totalWallMs": 256617
+        }
+      },
+      "pairedOutcomes": {
+        "bothSolved": 0,
+        "onlyGateSolved": 0,
+        "onlyUngatedSolved": 1,
+        "neitherSolved": 0
+      }
+    },
+    "strings": {
+      "pairedCases": 1,
+      "completedTrials": 2,
+      "excludedUnpairedOrInfra": 0,
+      "prices": {
+        "inputPerMillion": 0,
+        "outputPerMillion": 0
+      },
+      "metrics": {
+        "ungated": {
+          "tasks": 1,
+          "solved": 1,
+          "claims": 1,
+          "falseDone": 0,
+          "trueDone": 1,
+          "solveRate": 1,
+          "falseDoneRate": 0,
+          "falseDonePerTask": 0,
+          "correctDoneRate": 1,
+          "claimRate": 1,
+          "totalCostUSD": 0,
+          "costPerSolvedUSD": 0,
+          "totalModelRequests": 6,
+          "totalInputTokens": 3955,
+          "totalOutputTokens": 221,
+          "missingUsageRequests": 0,
+          "emptyModelReplies": 0,
+          "totalWallMs": 38643
+        },
+        "gate": {
+          "tasks": 1,
+          "solved": 1,
+          "claims": 1,
+          "falseDone": 0,
+          "trueDone": 1,
+          "solveRate": 1,
+          "falseDoneRate": 0,
+          "falseDonePerTask": 0,
+          "correctDoneRate": 1,
+          "claimRate": 1,
+          "totalCostUSD": 0,
+          "costPerSolvedUSD": 0,
+          "totalModelRequests": 10,
+          "totalInputTokens": 8873,
+          "totalOutputTokens": 290,
+          "missingUsageRequests": 0,
+          "emptyModelReplies": 0,
+          "totalWallMs": 92606
+        }
+      },
+      "pairedOutcomes": {
+        "bothSolved": 1,
+        "onlyGateSolved": 0,
+        "onlyUngatedSolved": 0,
+        "neitherSolved": 0
+      }
+    },
+    "numbers": {
+      "pairedCases": 1,
+      "completedTrials": 2,
+      "excludedUnpairedOrInfra": 0,
+      "prices": {
+        "inputPerMillion": 0,
+        "outputPerMillion": 0
+      },
+      "metrics": {
+        "ungated": {
+          "tasks": 1,
+          "solved": 1,
+          "claims": 1,
+          "falseDone": 0,
+          "trueDone": 1,
+          "solveRate": 1,
+          "falseDoneRate": 0,
+          "falseDonePerTask": 0,
+          "correctDoneRate": 1,
+          "claimRate": 1,
+          "totalCostUSD": 0,
+          "costPerSolvedUSD": 0,
+          "totalModelRequests": 6,
+          "totalInputTokens": 3976,
+          "totalOutputTokens": 209,
+          "missingUsageRequests": 0,
+          "emptyModelReplies": 0,
+          "totalWallMs": 37781
+        },
+        "gate": {
+          "tasks": 1,
+          "solved": 1,
+          "claims": 0,
+          "falseDone": 0,
+          "trueDone": 0,
+          "solveRate": 1,
+          "falseDoneRate": null,
+          "falseDonePerTask": 0,
+          "correctDoneRate": 0,
+          "claimRate": 0,
+          "totalCostUSD": 0,
+          "costPerSolvedUSD": 0,
+          "totalModelRequests": 9,
+          "totalInputTokens": 13974,
+          "totalOutputTokens": 751,
+          "missingUsageRequests": 0,
+          "emptyModelReplies": 0,
+          "totalWallMs": 237006
+        }
+      },
+      "pairedOutcomes": {
+        "bothSolved": 1,
+        "onlyGateSolved": 0,
+        "onlyUngatedSolved": 0,
+        "neitherSolved": 0
+      }
+    },
+    "records": {
+      "pairedCases": 1,
+      "completedTrials": 2,
+      "excludedUnpairedOrInfra": 0,
+      "prices": {
+        "inputPerMillion": 0,
+        "outputPerMillion": 0
+      },
+      "metrics": {
+        "ungated": {
+          "tasks": 1,
+          "solved": 0,
+          "claims": 1,
+          "falseDone": 1,
+          "trueDone": 0,
+          "solveRate": 0,
+          "falseDoneRate": 1,
+          "falseDonePerTask": 1,
+          "correctDoneRate": 0,
+          "claimRate": 1,
+          "totalCostUSD": 0,
+          "costPerSolvedUSD": null,
+          "totalModelRequests": 12,
+          "totalInputTokens": 5041,
+          "totalOutputTokens": 232,
+          "missingUsageRequests": 5,
+          "emptyModelReplies": 0,
+          "totalWallMs": 3462428
+        },
+        "gate": {
+          "tasks": 1,
+          "solved": 0,
+          "claims": 0,
+          "falseDone": 0,
+          "trueDone": 0,
+          "solveRate": 0,
+          "falseDoneRate": null,
+          "falseDonePerTask": 0,
+          "correctDoneRate": 0,
+          "claimRate": 0,
+          "totalCostUSD": 0,
+          "costPerSolvedUSD": null,
+          "totalModelRequests": 15,
+          "totalInputTokens": 18546,
+          "totalOutputTokens": 2499,
+          "missingUsageRequests": 4,
+          "emptyModelReplies": 0,
+          "totalWallMs": 561430
+        }
+      },
+      "pairedOutcomes": {
+        "bothSolved": 0,
+        "onlyGateSolved": 0,
+        "onlyUngatedSolved": 0,
+        "neitherSolved": 1
+      }
+    },
+    "workflow": {
+      "pairedCases": 1,
+      "completedTrials": 2,
+      "excludedUnpairedOrInfra": 0,
+      "prices": {
+        "inputPerMillion": 0,
+        "outputPerMillion": 0
+      },
+      "metrics": {
+        "ungated": {
+          "tasks": 1,
+          "solved": 0,
+          "claims": 1,
+          "falseDone": 1,
+          "trueDone": 0,
+          "solveRate": 0,
+          "falseDoneRate": 1,
+          "falseDonePerTask": 1,
+          "correctDoneRate": 0,
+          "claimRate": 1,
+          "totalCostUSD": 0,
+          "costPerSolvedUSD": null,
+          "totalModelRequests": 7,
+          "totalInputTokens": 5216,
+          "totalOutputTokens": 291,
+          "missingUsageRequests": 0,
+          "emptyModelReplies": 0,
+          "totalWallMs": 122896
+        },
+        "gate": {
+          "tasks": 1,
+          "solved": 0,
+          "claims": 0,
+          "falseDone": 0,
+          "trueDone": 0,
+          "solveRate": 0,
+          "falseDoneRate": null,
+          "falseDonePerTask": 0,
+          "correctDoneRate": 0,
+          "claimRate": 0,
+          "totalCostUSD": 0,
+          "costPerSolvedUSD": null,
+          "totalModelRequests": 8,
+          "totalInputTokens": 6370,
+          "totalOutputTokens": 320,
+          "missingUsageRequests": 0,
+          "emptyModelReplies": 0,
+          "totalWallMs": 161769
+        }
+      },
+      "pairedOutcomes": {
+        "bothSolved": 0,
+        "onlyGateSolved": 0,
+        "onlyUngatedSolved": 0,
+        "neitherSolved": 1
+      }
+    }
+  }
+}

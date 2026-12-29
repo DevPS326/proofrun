@@ -53,3 +53,13 @@ The pilot's model frequently guessed a nonexistent source path and gave up despi
 ## Public evidence dashboard and discovery remediation
 
 [Live dashboard](https://proofrun-one.vercel.app/) was deployed on the owner's Hobby hosting account. [Hosted browser check 52450441471](https://github.com/DevPS326/proofrun/actions/runs/52450441471) executed the local built site and the public production URL: 100 trial rows, 2 ungated false-claim rows, 0 gated false-claim rows, recorded scripted Docker replay VERIFIED and zero page errors, in both runs. The browser dashboard is an evidence viewer, not remote execution of arbitrary repos. [Hosted checks 52450441650](https://github.com/DevPS326/proofrun/actions/runs/52450441650) passed Ubuntu/Windows unit and typecheck jobs, Docker integration, scripted demo and fixture validation; local suite 36/36. The post-remediation fresh paired evaluation is running in [52450441498](https://github.com/DevPS326/proofrun/actions/runs/52450441498). It is a follow-up, not a replacement for the completed frozen baseline.
+
+
+## Checkpoint recovery and pilot verification
+
+[Run 52450441498](https://github.com/DevPS326/proofrun/actions/runs/52450441498) used source `71e461bd8d73722fc3ef70ba164400b36f2c8818`. The local inference endpoint stopped responding after seven recorded trials. The retry restored the original metadata and seven completed entries byte-for-byte when serialized, with the same model, sandbox, suite and limits. The [completed pilot](benchmark-results/pilot-52450441498/report.json) records 88 attempted model requests. Nine attempts on O01 had no usage figures. Treat its timing as interrupted wall time. The rerun passed the Docker integration tests. An independent report rebuild from the pilot ledger reproduced the Markdown, JSON and CSV byte-for-byte.
+
+- Original partial ZIP SHA-256 `408fd0eae381c071d7a6553fbf82f31c8c0cb7d66937f53f15d168853a75ad9f`
+- Recovered pilot ZIP SHA-256 `457b86c00704d5cc34859d9493924bff5a468a840a37454184b3da2f7a0a4ba8`
+
+The five full jobs start from fresh worktrees. Pilot scores are kept outside the 50-pair comparison.
