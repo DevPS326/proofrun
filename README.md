@@ -2,6 +2,8 @@
 
 Release candidate v0.2.0 | TypeScript | Node 24 | Docker | zero runtime dependencies
 
+[Live evidence dashboard](https://proofrun-one.vercel.app/) · [Baseline benchmark](benchmark-results/local-52386385925/report.md).
+
 Coding agents can report a successful repair without having fixed the bug. ProofRun runs a bounded repair loop and requires a reproducible test-based evidence chain before accepting `finish`. It leaves the original repository untouched and produces a reviewable patch and replayable record.
 
 **Status:** functional release candidate, with [passing hosted Linux, Windows and Docker validation](https://github.com/DevPS326/proofrun/actions/runs/52380397401). See [VALIDATION.md](VALIDATION.md) for the exact checks and remaining release gates. A complete 100-trial keyless benchmark is published below; it is a negative/low-power result, not a demonstration of improved solve effectiveness.

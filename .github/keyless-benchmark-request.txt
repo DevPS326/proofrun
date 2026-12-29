@@ -1,1 +1,1 @@
-2026-12-29: Run fresh keyless Qwen paired pilot and 50-defect/100-trial full benchmark using only standard public GitHub runners. No paid APIs. Results must pass independent scorer and merge verification.
+2026-12-29: Fresh 5-pair pilot and 50-pair/100-trial evaluation of the generic repository-inventory remediation. Same frozen keyless Qwen model and equal gated/ungated budgets. Preserve original run 52386385925 as the baseline; do not merge across revisions or selectively omit trials.

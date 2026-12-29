@@ -22,6 +22,8 @@ jobs:
           python3 -m http.server 8000 --directory site > /tmp/site-server.log 2>&1 &
           trap 'kill $!' EXIT
           node site/smoke.mjs
+      - name: Check public production dashboard
+        run: DEMO_URL=https://proofrun-one.vercel.app node site/smoke.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: proofrun-dashboard
