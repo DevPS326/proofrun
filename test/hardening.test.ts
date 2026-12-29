@@ -123,3 +123,5 @@ test('initial inventory exposes real workspace paths to both arms and empty list
     assert.equal((await runAgent(a.run,model,runner,approve)).verdict,'failed');assert.equal(calls,2);
   }
 });
+
+test('model classifies response body transport failures',async t=>{let failure:Error=new TypeError('terminated');t.mock.method(globalThis,'fetch',async()=>new Response(new ReadableStream({start(controller){controller.error(failure);}})));const model=new OpenAICompatibleModel({baseUrl:'http://127.0.0.1:1234/v1',apiKey:'',model:'fixture',maxOutputTokens:256});await assert.rejects(model.complete([{role:'user',content:'list'}]),(e:unknown)=>e instanceof ModelTransportError&&e.kind==='network');failure=new DOMException('aborted','AbortError');await assert.rejects(model.complete([{role:'user',content:'list'}]),(e:unknown)=>e instanceof ModelTransportError&&e.kind==='timeout');failure=new DOMException('timed out','TimeoutError');await assert.rejects(model.complete([{role:'user',content:'list'}]),(e:unknown)=>e instanceof ModelTransportError&&e.kind==='timeout');});

@@ -40,7 +40,7 @@ export class OpenAICompatibleModel implements Model {
     let response:Response;try{response=await fetch(this.endpoint,{method:'POST',headers,body:JSON.stringify(body),signal:AbortSignal.timeout(this.timeoutMs),redirect:'error'});}
     catch(e){if(e instanceof Error&&(e.name==='TimeoutError'||e.name==='AbortError'))throw new ModelTransportError('timeout');if(e instanceof TypeError)throw new ModelTransportError('network');throw e;}
     if(!response.ok){await response.body?.cancel();throw new ModelHttpError(response.status,response.headers.get('retry-after'));}
-    let result:any;try{result=await boundedJson(response);}catch(e){if(e instanceof SyntaxError)throw new ModelTransportError('malformed-json');throw e;}
+    let result:any;try{result=await boundedJson(response);}catch(e){if(e instanceof SyntaxError)throw new ModelTransportError('malformed-json');if(e instanceof Error&&(e.name==='TimeoutError'||e.name==='AbortError'))throw new ModelTransportError('timeout');if(e instanceof TypeError)throw new ModelTransportError('network');throw e;}
     const choice=result?.choices?.[0],text=choice?.message?.content;
     const token=(x:unknown)=>Number.isSafeInteger(x)&&Number(x)>=0?Number(x):undefined;
     const usage={inputTokens:token(result?.usage?.prompt_tokens),outputTokens:token(result?.usage?.completion_tokens)};
