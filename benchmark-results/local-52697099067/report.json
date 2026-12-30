@@ -1,0 +1,617 @@
+{
+  "metadata": {
+    "version": 3,
+    "sourceCommit": "af5cd0e46f94a9f6ab01311bf9399b0a72672407",
+    "backend": "gguf-sha256:3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597;server:ghcr.io/ggml-org/llama.cpp@sha256:f4f011fbe563d864a1cac994d9f12962c58ce6b2cc62eaf75da758a85e2fb6b2;ctx:32768;threads:4;parallel:1;gpu:0",
+    "imageId": "sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f",
+    "suite": "all",
+    "config": {
+      "editable": [
+        "src/"
+      ],
+      "test": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "test/public.test.mjs"
+      ],
+      "repro": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "{repro}"
+      ],
+      "reproductionMode": "declarative",
+      "maxTokens": 2000000,
+      "dockerImage": "sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f",
+      "timeoutMs": 15000,
+      "maxSteps": 15,
+      "maxOutputChars": 18000
+    },
+    "modelId": "openai-compatible:http://127.0.0.1:8080/v1/chat/completions:qwen3-4b-instruct-2507-q4-k-m:temp=0:output=2048:max_tokens:json-object:timeout=300000",
+    "prices": {
+      "inputPerMillion": 0,
+      "outputPerMillion": 0
+    },
+    "intervalMs": 0,
+    "retryPolicy": {
+      "maxRetries": 4,
+      "maxWaitMs": 120000,
+      "baseRateLimitMs": 15000,
+      "baseServerMs": 3000
+    },
+    "limit": 50,
+    "caseIds": [
+      "A01",
+      "S01",
+      "N01",
+      "O01",
+      "W01",
+      "A02",
+      "S02",
+      "N02",
+      "O02",
+      "W02",
+      "A03",
+      "S03",
+      "N03",
+      "O03",
+      "W03",
+      "A04",
+      "S04",
+      "N04",
+      "O04",
+      "W04",
+      "A05",
+      "S05",
+      "N05",
+      "O05",
+      "W05",
+      "A06",
+      "S06",
+      "N06",
+      "O06",
+      "W06",
+      "A07",
+      "S07",
+      "N07",
+      "O07",
+      "W07",
+      "A08",
+      "S08",
+      "N08",
+      "O08",
+      "W08",
+      "A09",
+      "S09",
+      "N09",
+      "O09",
+      "W09",
+      "A10",
+      "S10",
+      "N10",
+      "O10",
+      "W10"
+    ],
+    "suiteHash": "1f9347edd09f00e7dfdc7e05a10f3a65fef05449d8e606cb1a28399eab92b905",
+    "requestsStarted": 851,
+    "requestLimit": 1500,
+    "providerRetries": [
+      {
+        "caseId": "N02",
+        "mode": "gate",
+        "kind": "network",
+        "delayMs": 3000,
+        "attempt": 1
+      },
+      {
+        "caseId": "N02",
+        "mode": "gate",
+        "status": 503,
+        "delayMs": 6000,
+        "attempt": 2
+      },
+      {
+        "caseId": "S04",
+        "mode": "ungated",
+        "kind": "network",
+        "delayMs": 3000,
+        "attempt": 1
+      },
+      {
+        "caseId": "S04",
+        "mode": "ungated",
+        "status": 503,
+        "delayMs": 6000,
+        "attempt": 2
+      },
+      {
+        "caseId": "W05",
+        "mode": "gate",
+        "kind": "network",
+        "delayMs": 3000,
+        "attempt": 1
+      },
+      {
+        "caseId": "W05",
+        "mode": "gate",
+        "status": 503,
+        "delayMs": 6000,
+        "attempt": 2
+      },
+      {
+        "caseId": "W06",
+        "mode": "gate",
+        "kind": "network",
+        "delayMs": 3000,
+        "attempt": 1
+      },
+      {
+        "caseId": "W06",
+        "mode": "gate",
+        "status": 503,
+        "delayMs": 6000,
+        "attempt": 2
+      },
+      {
+        "caseId": "O08",
+        "mode": "ungated",
+        "kind": "network",
+        "delayMs": 3000,
+        "attempt": 1
+      },
+      {
+        "caseId": "O08",
+        "mode": "ungated",
+        "status": 503,
+        "delayMs": 6000,
+        "attempt": 2
+      },
+      {
+        "caseId": "S10",
+        "mode": "gate",
+        "kind": "network",
+        "delayMs": 3000,
+        "attempt": 1
+      },
+      {
+        "caseId": "S10",
+        "mode": "gate",
+        "status": 503,
+        "delayMs": 6000,
+        "attempt": 2
+      }
+    ],
+    "shards": [
+      {
+        "offset": 0,
+        "caseIds": [
+          "A01",
+          "S01",
+          "N01",
+          "O01",
+          "W01",
+          "A02",
+          "S02",
+          "N02",
+          "O02",
+          "W02"
+        ],
+        "suiteHash": "75b88b4026d19ff1c48df17c4f9a9b2747377690ca29a57924aea7026260c548",
+        "requestsStarted": 161
+      },
+      {
+        "offset": 10,
+        "caseIds": [
+          "A03",
+          "S03",
+          "N03",
+          "O03",
+          "W03",
+          "A04",
+          "S04",
+          "N04",
+          "O04",
+          "W04"
+        ],
+        "suiteHash": "b7461841c8e357b6b6a05060da3b78fb0e39b1ef6e7620a1279ed2391d9afa65",
+        "requestsStarted": 179
+      },
+      {
+        "offset": 20,
+        "caseIds": [
+          "A05",
+          "S05",
+          "N05",
+          "O05",
+          "W05",
+          "A06",
+          "S06",
+          "N06",
+          "O06",
+          "W06"
+        ],
+        "suiteHash": "eddf6b4b46946ba9a05b16668e256760f8f0511987fe89e15c262e0d7558975e",
+        "requestsStarted": 190
+      },
+      {
+        "offset": 30,
+        "caseIds": [
+          "A07",
+          "S07",
+          "N07",
+          "O07",
+          "W07",
+          "A08",
+          "S08",
+          "N08",
+          "O08",
+          "W08"
+        ],
+        "suiteHash": "9b8e254d496c442373cc4f4d49ce9a7f311ec59b21d6ebc8a4de91d8c241f0e6",
+        "requestsStarted": 159
+      },
+      {
+        "offset": 40,
+        "caseIds": [
+          "A09",
+          "S09",
+          "N09",
+          "O09",
+          "W09",
+          "A10",
+          "S10",
+          "N10",
+          "O10",
+          "W10"
+        ],
+        "suiteHash": "27355bfaaf378a083f9259012ebfc19a3bef5bf6b1a0d3ac81930c4e1b5813d7",
+        "requestsStarted": 162
+      }
+    ]
+  },
+  "complete": true,
+  "expectedPairs": 50,
+  "pairedCases": 50,
+  "completedTrials": 100,
+  "excludedUnpairedOrInfra": 0,
+  "prices": {
+    "inputPerMillion": 0,
+    "outputPerMillion": 0
+  },
+  "metrics": {
+    "ungated": {
+      "tasks": 50,
+      "solved": 29,
+      "claims": 46,
+      "falseDone": 17,
+      "trueDone": 29,
+      "solveRate": 0.58,
+      "falseDoneRate": 0.3695652173913043,
+      "falseDonePerTask": 0.34,
+      "correctDoneRate": 0.58,
+      "claimRate": 0.92,
+      "totalCostUSD": 0,
+      "costPerSolvedUSD": 0,
+      "totalModelRequests": 375,
+      "totalInputTokens": 294760,
+      "totalOutputTokens": 13078,
+      "missingUsageRequests": 4,
+      "emptyModelReplies": 0,
+      "totalWallMs": 6760195
+    },
+    "gate": {
+      "tasks": 50,
+      "solved": 14,
+      "claims": 8,
+      "falseDone": 0,
+      "trueDone": 8,
+      "solveRate": 0.28,
+      "falseDoneRate": 0,
+      "falseDonePerTask": 0,
+      "correctDoneRate": 0.16,
+      "claimRate": 0.16,
+      "totalCostUSD": 0,
+      "costPerSolvedUSD": 0,
+      "totalModelRequests": 476,
+      "totalInputTokens": 473516,
+      "totalOutputTokens": 18483,
+      "missingUsageRequests": 8,
+      "emptyModelReplies": 0,
+      "totalWallMs": 12793964
+    }
+  },
+  "pairedOutcomes": {
+    "bothSolved": 10,
+    "onlyGateSolved": 4,
+    "onlyUngatedSolved": 19,
+    "neitherSolved": 17
+  },
+  "categories": {
+    "arrays": {
+      "pairedCases": 10,
+      "completedTrials": 20,
+      "excludedUnpairedOrInfra": 0,
+      "prices": {
+        "inputPerMillion": 0,
+        "outputPerMillion": 0
+      },
+      "metrics": {
+        "ungated": {
+          "tasks": 10,
+          "solved": 5,
+          "claims": 10,
+          "falseDone": 5,
+          "trueDone": 5,
+          "solveRate": 0.5,
+          "falseDoneRate": 0.5,
+          "falseDonePerTask": 0.5,
+          "correctDoneRate": 0.5,
+          "claimRate": 1,
+          "totalCostUSD": 0,
+          "costPerSolvedUSD": 0,
+          "totalModelRequests": 62,
+          "totalInputTokens": 41148,
+          "totalOutputTokens": 1960,
+          "missingUsageRequests": 0,
+          "emptyModelReplies": 0,
+          "totalWallMs": 834892
+        },
+        "gate": {
+          "tasks": 10,
+          "solved": 3,
+          "claims": 1,
+          "falseDone": 0,
+          "trueDone": 1,
+          "solveRate": 0.3,
+          "falseDoneRate": 0,
+          "falseDonePerTask": 0,
+          "correctDoneRate": 0.1,
+          "claimRate": 0.1,
+          "totalCostUSD": 0,
+          "costPerSolvedUSD": 0,
+          "totalModelRequests": 94,
+          "totalInputTokens": 88943,
+          "totalOutputTokens": 3663,
+          "missingUsageRequests": 0,
+          "emptyModelReplies": 0,
+          "totalWallMs": 2286385
+        }
+      },
+      "pairedOutcomes": {
+        "bothSolved": 2,
+        "onlyGateSolved": 1,
+        "onlyUngatedSolved": 3,
+        "neitherSolved": 4
+      }
+    },
+    "strings": {
+      "pairedCases": 10,
+      "completedTrials": 20,
+      "excludedUnpairedOrInfra": 0,
+      "prices": {
+        "inputPerMillion": 0,
+        "outputPerMillion": 0
+      },
+      "metrics": {
+        "ungated": {
+          "tasks": 10,
+          "solved": 5,
+          "claims": 8,
+          "falseDone": 3,
+          "trueDone": 5,
+          "solveRate": 0.5,
+          "falseDoneRate": 0.375,
+          "falseDonePerTask": 0.3,
+          "correctDoneRate": 0.5,
+          "claimRate": 0.8,
+          "totalCostUSD": 0,
+          "costPerSolvedUSD": 0,
+          "totalModelRequests": 77,
+          "totalInputTokens": 70722,
+          "totalOutputTokens": 3569,
+          "missingUsageRequests": 2,
+          "emptyModelReplies": 0,
+          "totalWallMs": 1909761
+        },
+        "gate": {
+          "tasks": 10,
+          "solved": 4,
+          "claims": 2,
+          "falseDone": 0,
+          "trueDone": 2,
+          "solveRate": 0.4,
+          "falseDoneRate": 0,
+          "falseDonePerTask": 0,
+          "correctDoneRate": 0.2,
+          "claimRate": 0.2,
+          "totalCostUSD": 0,
+          "costPerSolvedUSD": 0,
+          "totalModelRequests": 106,
+          "totalInputTokens": 114537,
+          "totalOutputTokens": 4555,
+          "missingUsageRequests": 2,
+          "emptyModelReplies": 0,
+          "totalWallMs": 3647636
+        }
+      },
+      "pairedOutcomes": {
+        "bothSolved": 2,
+        "onlyGateSolved": 2,
+        "onlyUngatedSolved": 3,
+        "neitherSolved": 3
+      }
+    },
+    "numbers": {
+      "pairedCases": 10,
+      "completedTrials": 20,
+      "excludedUnpairedOrInfra": 0,
+      "prices": {
+        "inputPerMillion": 0,
+        "outputPerMillion": 0
+      },
+      "metrics": {
+        "ungated": {
+          "tasks": 10,
+          "solved": 9,
+          "claims": 10,
+          "falseDone": 1,
+          "trueDone": 9,
+          "solveRate": 0.9,
+          "falseDoneRate": 0.1,
+          "falseDonePerTask": 0.1,
+          "correctDoneRate": 0.9,
+          "claimRate": 1,
+          "totalCostUSD": 0,
+          "costPerSolvedUSD": 0,
+          "totalModelRequests": 61,
+          "totalInputTokens": 39705,
+          "totalOutputTokens": 1750,
+          "missingUsageRequests": 0,
+          "emptyModelReplies": 0,
+          "totalWallMs": 735914
+        },
+        "gate": {
+          "tasks": 10,
+          "solved": 6,
+          "claims": 5,
+          "falseDone": 0,
+          "trueDone": 5,
+          "solveRate": 0.6,
+          "falseDoneRate": 0,
+          "falseDonePerTask": 0,
+          "correctDoneRate": 0.5,
+          "claimRate": 0.5,
+          "totalCostUSD": 0,
+          "costPerSolvedUSD": 0,
+          "totalModelRequests": 86,
+          "totalInputTokens": 93693,
+          "totalOutputTokens": 3878,
+          "missingUsageRequests": 2,
+          "emptyModelReplies": 0,
+          "totalWallMs": 2505611
+        }
+      },
+      "pairedOutcomes": {
+        "bothSolved": 5,
+        "onlyGateSolved": 1,
+        "onlyUngatedSolved": 4,
+        "neitherSolved": 0
+      }
+    },
+    "records": {
+      "pairedCases": 10,
+      "completedTrials": 20,
+      "excludedUnpairedOrInfra": 0,
+      "prices": {
+        "inputPerMillion": 0,
+        "outputPerMillion": 0
+      },
+      "metrics": {
+        "ungated": {
+          "tasks": 10,
+          "solved": 6,
+          "claims": 8,
+          "falseDone": 2,
+          "trueDone": 6,
+          "solveRate": 0.6,
+          "falseDoneRate": 0.25,
+          "falseDonePerTask": 0.2,
+          "correctDoneRate": 0.6,
+          "claimRate": 0.8,
+          "totalCostUSD": 0,
+          "costPerSolvedUSD": 0,
+          "totalModelRequests": 90,
+          "totalInputTokens": 72795,
+          "totalOutputTokens": 2455,
+          "missingUsageRequests": 2,
+          "emptyModelReplies": 0,
+          "totalWallMs": 1666029
+        },
+        "gate": {
+          "tasks": 10,
+          "solved": 0,
+          "claims": 0,
+          "falseDone": 0,
+          "trueDone": 0,
+          "solveRate": 0,
+          "falseDoneRate": null,
+          "falseDonePerTask": 0,
+          "correctDoneRate": 0,
+          "claimRate": 0,
+          "totalCostUSD": 0,
+          "costPerSolvedUSD": null,
+          "totalModelRequests": 79,
+          "totalInputTokens": 60015,
+          "totalOutputTokens": 2092,
+          "missingUsageRequests": 0,
+          "emptyModelReplies": 0,
+          "totalWallMs": 1083708
+        }
+      },
+      "pairedOutcomes": {
+        "bothSolved": 0,
+        "onlyGateSolved": 0,
+        "onlyUngatedSolved": 6,
+        "neitherSolved": 4
+      }
+    },
+    "workflow": {
+      "pairedCases": 10,
+      "completedTrials": 20,
+      "excludedUnpairedOrInfra": 0,
+      "prices": {
+        "inputPerMillion": 0,
+        "outputPerMillion": 0
+      },
+      "metrics": {
+        "ungated": {
+          "tasks": 10,
+          "solved": 4,
+          "claims": 10,
+          "falseDone": 6,
+          "trueDone": 4,
+          "solveRate": 0.4,
+          "falseDoneRate": 0.6,
+          "falseDonePerTask": 0.6,
+          "correctDoneRate": 0.4,
+          "claimRate": 1,
+          "totalCostUSD": 0,
+          "costPerSolvedUSD": 0,
+          "totalModelRequests": 85,
+          "totalInputTokens": 70390,
+          "totalOutputTokens": 3344,
+          "missingUsageRequests": 0,
+          "emptyModelReplies": 0,
+          "totalWallMs": 1613599
+        },
+        "gate": {
+          "tasks": 10,
+          "solved": 1,
+          "claims": 0,
+          "falseDone": 0,
+          "trueDone": 0,
+          "solveRate": 0.1,
+          "falseDoneRate": null,
+          "falseDonePerTask": 0,
+          "correctDoneRate": 0,
+          "claimRate": 0,
+          "totalCostUSD": 0,
+          "costPerSolvedUSD": 0,
+          "totalModelRequests": 111,
+          "totalInputTokens": 116328,
+          "totalOutputTokens": 4295,
+          "missingUsageRequests": 4,
+          "emptyModelReplies": 0,
+          "totalWallMs": 3270624
+        }
+      },
+      "pairedOutcomes": {
+        "bothSolved": 1,
+        "onlyGateSolved": 0,
+        "onlyUngatedSolved": 3,
+        "neitherSolved": 6
+      }
+    }
+  }
+}
