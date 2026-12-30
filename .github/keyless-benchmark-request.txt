@@ -1,1 +1,2 @@
 2026-12-29: Fresh 5-pair pilot and 50-pair/100-trial evaluation of the generic repository-inventory remediation. Same frozen keyless Qwen model and equal gated/ungated budgets. Preserve original run 52386385925 as the baseline; do not merge across revisions or selectively omit trials.
+2026-12-30: Repeat from scratch after response-body transport handling fix b13e627. Keep the same pilot, all 50 pairs, model and budgets. No checkpoints from the prior revision.
